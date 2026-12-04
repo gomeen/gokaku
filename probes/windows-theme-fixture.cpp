@@ -21,7 +21,10 @@ void check(bool condition, const char *name) {
 
 int main() {
     const gw::Json builtins = gw::builtinThemes();
-    check(builtins.is_array() && builtins.size() == 4, "factory-count");
+    if (!builtins.is_array() || builtins.size() != 5) {
+        check(false, "factory-count");
+        return 1;
+    }
 
     // 补丁只改一个颜色：其余字段继续跟随出厂数据。
     gw::Json settings = {
@@ -30,8 +33,8 @@ int main() {
          {{"claude", {{"light", {{"highlight", 1218922}}}}}}},
     };
     gw::Json themes = gw::effectiveBuiltinThemes(settings);
-    check(themes.is_array() && themes.size() == 4, "effective-count");
-    if (themes.is_array() && themes.size() == 4) {
+    check(themes.is_array() && themes.size() == builtins.size(), "effective-count");
+    if (themes.is_array() && themes.size() == builtins.size()) {
         check(themes[1]["light"]["highlight"] == 1218922, "effective-color");
         check(themes[1]["light"]["background"] == builtins[1]["light"]["background"],
               "effective-untouched");
@@ -72,9 +75,11 @@ int main() {
     check(resolved["id"] == "rime-macos-like", "alias-id");
     check(resolved["light"]["highlight"] == builtins[0]["light"]["highlight"], "alias-ignores-override");
 
-    // 没有覆盖时与出厂数据完全一致。
-    gw::Json plain = {{"candidateTheme", "grok"}};
+    // Herdr 可直接选用；没有覆盖时与出厂数据完全一致。
+    gw::Json plain = {{"candidateTheme", "herdr"}};
     check(gw::effectiveBuiltinThemes(plain) == builtins, "no-override-identity");
+    resolved = gw::resolvedTheme(plain);
+    check(resolved.value("id", std::string()) == "herdr" && resolved == builtins[4], "resolved-herdr");
 
     if (failures == 0) {
         std::printf("windows theme fixture: effective builtin themes and resolvedTheme passed\n");

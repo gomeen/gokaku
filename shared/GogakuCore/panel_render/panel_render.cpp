@@ -273,7 +273,7 @@ struct Color { uint8_t r, g, b; };
 Color rgb(uint32_t c) { return {uint8_t(c >> 16), uint8_t(c >> 8), uint8_t(c)}; }
 struct Palette {
     Color background, border, text, comment, index, highlight, selected, selectedComment, cursor, page, typed, rest;
-    double radius, padding, rowHeight, opacity, bgOpacity, imageOpacity, font, small, indexFont, preeditFont;
+    double radius, padding, horizontalCandidatePadding, horizontalCandidateGap, horizontalPreeditGap, rowHeight, opacity, bgOpacity, imageOpacity, font, small, indexFont, preeditFont;
     bool legacy;
     const std::string *image = nullptr;
 };
@@ -292,6 +292,9 @@ Palette palette(const Json &theme, const Json &frame, bool dark) {
     auto visual = pal.value("visual", Json::object()), typography = theme.value("typography", Json::object());
     if (!visual.is_object() || !typography.is_object()) throw Invalid{};
     p.radius = number(visual, "radius", 8, 0, 24); p.padding = number(visual, "padding", 8, 0, 24);
+    p.horizontalCandidatePadding = number(visual, "horizontalCandidatePadding", 8, 0, 20);
+    p.horizontalCandidateGap = number(visual, "horizontalCandidateGap", 4, 0, 20);
+    p.horizontalPreeditGap = number(visual, "horizontalPreeditGap", 4, 0, 20);
     p.rowHeight = number(visual, "rowHeight", 100, 50, 200);
     p.opacity = number(visual, "opacity", 100, 0, 100) / 100;
     p.bgOpacity = number(visual, "bgOpacity", 100, 0, 100) / 100;
@@ -524,7 +527,7 @@ std::vector<Run> wrap(Fonts &fonts, const Run &run, double width, size_t limit, 
 }
 struct Text { Run run; Color color; double x, baseline; };
 struct Fill { Box box; Color color; double radius; };
-struct Hit { Box box; int action, arg; };
+struct Hit { Box box; int action, arg; bool touchesPrevious; };
 struct Panel { double w=0,h=0; std::vector<Text> texts; std::vector<Fill> fills; std::vector<Hit> hits; };
 Panel layout(Fonts &fonts, const Json &frame, const Palette &p) {
     Panel panel;
@@ -557,14 +560,16 @@ Panel layout(Fonts &fonts, const Json &frame, const Palette &p) {
         widest=std::max(widest,r.width); rows.push_back(std::move(r));
     }
     double desired=std::max({widest,source.width,statusRun.width,original||restore?240.0:0.0});
+    const double chipPadding=p.horizontalCandidatePadding, indexGap=5;
+    auto chipWidth=[&](const Row &r){return r.index.width+indexGap+r.word.width+2*chipPadding;};
     if(horizontal) {
         desired=0;
-        for(auto &r:rows) desired+=r.index.width+5+r.word.width+16;
-        if(!rows.empty()) desired+=4*(rows.size()-1);
+        for(auto &r:rows) desired+=chipWidth(r);
+        if(!rows.empty()) desired+=p.horizontalCandidateGap*(rows.size()-1);
     }
     panel.w=std::clamp(desired+2*pad,minW,maxW); double inner=panel.w-2*pad,y=pad;
     auto put=[&](Run run,Color color,double x,double baseline){panel.texts.push_back({std::move(run),color,x,baseline});};
-    auto hit=[&](Box b,int action,int arg=0){if(b.w>0&&b.h>0)panel.hits.push_back({b,action,arg});};
+    auto hit=[&](Box b,int action,int arg=0,bool touchesPrevious=false){if(b.w>0&&b.h>0)panel.hits.push_back({b,action,arg,touchesPrevious});};
     if(!toast.empty() && candidates.empty() && preedit.empty() && status.empty() && !original && !restore) {
         auto r=fonts.shape(toast,p.font); panel.w=std::clamp(r.width+32,64.0,440.0); panel.h=std::max(40.0,p.font*2+16);
         put(truncate(fonts,std::move(r),panel.w-32),p.text,16,(panel.h+p.font*.7)/2);return panel;
@@ -609,28 +614,29 @@ Panel layout(Fonts &fonts, const Json &frame, const Palette &p) {
             if(!segment.glyphs.empty())put(std::move(segment),typedSegment?p.typed:p.rest,textX,y+preeditH*.76);
             y+=preeditH;
         }
-        y+=4;
+        y+=horizontal && !rows.empty() ? p.horizontalPreeditGap : 4;
     }
     if(horizontal && !rows.empty()) {
-        double available=inner-4*(rows.size()-1),used=0;
+        double available=inner-p.horizontalCandidateGap*(rows.size()-1),x=pad;
         std::vector<double> widths(rows.size());
         // 水位分配：短候选取所需宽度，长候选平分剩余空间；页内候选永不丢弃。
         double remaining=available;size_t pending=rows.size();
         for(size_t pass=0;pass<rows.size();++pass) {
             double share=remaining/std::max(size_t(1),pending);bool changed=false;
             for(size_t i=0;i<rows.size();++i)if(!widths[i]) {
-                double natural=rows[i].index.width+5+rows[i].word.width+16;
+                double natural=chipWidth(rows[i]);
                 if(natural<=share){widths[i]=natural;remaining-=natural;--pending;changed=true;}
             }
             if(!changed)break;
         }
         for(size_t i=0;i<rows.size();++i)if(!widths[i])widths[i]=remaining/std::max(size_t(1),pending);
         for(size_t i=0;i<rows.size();++i) {
-            auto &r=rows[i];double x=pad+used,w=widths[i];Box box{x,y,w,rowH};
+            auto &r=rows[i];double w=widths[i];Box box{x,y,w,rowH};
             if(r.selected)panel.fills.push_back({box,p.highlight,4});
-            put(r.index,r.selected?p.selected:p.index,x+8,y+(rowH+p.indexFont*.7)/2);
-            put(truncate(fonts,std::move(r.word),std::max(0.0,w-r.index.width-21)),r.selected?p.selected:p.text,x+13+r.index.width,y+(rowH+p.font*.7)/2);
-            hit(box,GC_PANEL_HIT_CHOOSE,page*pageSize+int(i));used+=w+4;
+            put(r.index,r.selected?p.selected:p.index,x+chipPadding,y+(rowH+p.indexFont*.7)/2);
+            double wordOffset=chipPadding+r.index.width+indexGap;
+            put(truncate(fonts,std::move(r.word),std::max(0.0,w-wordOffset-chipPadding)),r.selected?p.selected:p.text,x+wordOffset,y+(rowH+p.font*.7)/2);
+            hit(box,GC_PANEL_HIT_CHOOSE,page*pageSize+int(i),i>0 && p.horizontalCandidateGap==0);x+=w+p.horizontalCandidateGap;
         }
         y+=rowH;
         for(auto &r:rows)if(r.selected && glossOn && r.gloss.width>0){put(truncate(fonts,std::move(r.gloss),inner-8),p.comment,pad+4,y+p.small);y+=smallH+2;break;}
@@ -681,7 +687,9 @@ int render(const char *frame,size_t frameLen,const char *theme,size_t themeLen,d
             result->hits=static_cast<GcPanelHitRegion *>(std::malloc(panel.hits.size()*sizeof(GcPanelHitRegion)));
             if(!result->hits)throw std::bad_alloc{};
             for(size_t i=0;i<panel.hits.size();++i){auto &hit=panel.hits[i];
-                int x=std::max(0,int(std::floor(hit.box.x*scale))),y=std::max(0,int(std::floor(hit.box.y*scale)));
+                // 贴合的候选框共用同一像素边界，不让向外取整产生重叠。
+                int x=std::max(0,int(hit.touchesPrevious?std::ceil(hit.box.x*scale):std::floor(hit.box.x*scale)));
+                int y=std::max(0,int(std::floor(hit.box.y*scale)));
                 int right=std::min(w,int(std::ceil((hit.box.x+hit.box.w)*scale))),bottom=std::min(h,int(std::ceil((hit.box.y+hit.box.h)*scale)));
                 result->hits[i]={hit.action,hit.arg,x,y,std::max(0,right-x),std::max(0,bottom-y)};
             }

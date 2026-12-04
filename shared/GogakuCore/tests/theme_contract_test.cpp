@@ -39,16 +39,19 @@ int main() {
     check(!themes.is_discarded() && themes.is_array(), "parse", "输出不是 JSON 数组");
     if (!themes.is_array()) return 1;
 
-    check(themes.size() == 4, "count", "共 " + std::to_string(themes.size()) + " 套");
-    const char *expectedIds[] = {"gogaku", "claude", "grok", "witch"};
-    const char *expectedNames[] = {"Gogaku", "Claude", "Grok Bot", "女巫魔药"};
+    const char *expectedIds[] = {"gogaku", "claude", "grok", "witch", "herdr"};
+    const char *expectedNames[] = {"Gogaku", "Claude", "Grok Bot", "女巫魔药", "Herdr"};
+    const size_t expectedCount = sizeof(expectedIds) / sizeof(expectedIds[0]);
+    check(themes.size() == expectedCount, "count", "共 " + std::to_string(themes.size()) + " 套");
+    if (themes.size() != expectedCount) return 1;
     const char *colorKeys[] = {"background", "border", "text", "comment", "index",
                                "highlight", "highlightText", "highlightComment",
                                "cursor", "page"};
     bool sawWitchMissingDark = false;
-    for (size_t i = 0; i < themes.size() && i < 4; ++i) {
+    for (size_t i = 0; i < expectedCount; ++i) {
         const auto &t = themes[i];
         const std::string name = expectedIds[i];
+        const bool herdr = name == "herdr";
         check(t.value("id", std::string()) == expectedIds[i], name, "id 不符");
         check(t.value("name", std::string()) == expectedNames[i], name, "name 不符");
         for (const char *slot : {"light", "dark"}) {
@@ -71,8 +74,11 @@ int main() {
                   std::string(slot) + ".visual 缺失");
             if (visual != p.end() && visual->is_object()) {
                 check(visual->value("radius", 0.0) == 8.0 &&
-                          visual->value("padding", 0.0) == 8.0 &&
-                          visual->value("rowHeight", 0.0) == 100.0 &&
+                          visual->value("padding", 0.0) == (herdr ? 5.0 : 8.0) &&
+                          visual->value("horizontalCandidatePadding", 8.0) == (herdr ? 7.0 : 8.0) &&
+                          visual->value("horizontalCandidateGap", 4.0) == (herdr ? 3.0 : 4.0) &&
+                          visual->value("horizontalPreeditGap", 4.0) == (herdr ? 2.0 : 4.0) &&
+                          visual->value("rowHeight", 0.0) == (herdr ? 90.0 : 100.0) &&
                           visual->value("opacity", 0.0) == 100.0 &&
                           visual->value("bgOpacity", 0.0) == 100.0 &&
                           visual->value("imageOpacity", -1.0) == 25.0,
@@ -84,16 +90,21 @@ int main() {
         const auto typography = t.find("typography");
         check(typography != t.end() && typography->is_object(), name, "typography 缺失");
         if (typography != t.end() && typography->is_object()) {
-            check(typography->value("fontCN", std::string()) == "system-ui" &&
-                      typography->value("fontEN", std::string()) == "system-ui" &&
+            check(typography->value("fontCN", std::string()) == (herdr ? "PingFangSC-Medium" : "system-ui") &&
+                      typography->value("fontEN", std::string()) == (herdr ? "JetBrainsMono-Medium" : "system-ui") &&
                       typography->value("fontSize", 0.0) == 14.0 &&
                       typography->value("indexSize", 0.0) == 11.0,
                   name, "typography 默认值不符");
         }
     }
     check(sawWitchMissingDark, "witch", "单色主题缺 dark 缺失标记未生效");
-    check(themes.find("rime-macos-like") == themes.end(), "rime-alias",
-          "别名 id 不应出现在数组里");
+    for (const char *slot : {"light", "dark"}) {
+        if (!themes[4].contains(slot)) continue; // 上方已检查明暗配色齐全。
+        for (const char *key : colorKeys) {
+            check(themes[4][slot].value(key, -1) == themes[0][slot].value(key, -1),
+                  "herdr-colors", std::string(slot) + "." + key + " 应与出厂 Gogaku 一致");
+        }
+    }
 
     // 锚点色：改调色板必须同时改这里，防止「顺手调色」造成两端漂移。
     const auto colorOf = [&](size_t index, const char *slot, const char *key) -> int64_t {
@@ -143,6 +154,10 @@ int main() {
         return makeRaw(id, edited.dump());
     };
 
+    const auto hasAllThemes = [&](const Out &result) {
+        return result.code == 0 && result.value.is_array() && result.value.size() == expectedCount;
+    };
+
     // 空补丁：与 gc_themes_builtin 逐字节相同。
     for (const char *empty : {"", "{}"}) {
         Out result = effective(empty);
@@ -153,9 +168,8 @@ int main() {
 
     {
         Out result = effective(R"({"gogaku":{"name":"我的 Gogaku"}})");
-        check(result.code == 0 && result.value.is_array() && result.value.size() == 4,
-              "effective-name", "返回码或形状不符");
-        if (result.code == 0 && result.value.is_array() && result.value.size() == 4) {
+        check(hasAllThemes(result), "effective-name", "返回码或形状不符");
+        if (hasAllThemes(result)) {
             check(result.value[0]["name"] == "我的 Gogaku", "effective-name", "改名未生效");
             check(result.value[0]["light"] == themes[0]["light"], "effective-name", "未改的配色被改动");
             check(result.value[1] == themes[1], "effective-name", "其他主题不应受影响");
@@ -163,9 +177,8 @@ int main() {
     }
     {
         Out result = effective(R"({"claude":{"light":{"highlight":1218922}}})");
-        check(result.code == 0 && result.value.is_array() && result.value.size() == 4,
-              "effective-color", "返回码或形状不符");
-        if (result.code == 0 && result.value.is_array() && result.value.size() == 4) {
+        check(hasAllThemes(result), "effective-color", "返回码或形状不符");
+        if (hasAllThemes(result)) {
             check(result.value[1]["light"]["highlight"] == 1218922, "effective-color", "颜色补丁未生效");
             check(result.value[1]["light"]["background"] == themes[1]["light"]["background"],
                   "effective-color", "同一配色里未改的颜色应跟随出厂");
@@ -173,21 +186,21 @@ int main() {
         }
     }
     {
-        Out result = effective(R"({"grok":{"light":{"visual":{"radius":12}}}})");
-        check(result.code == 0 && result.value.is_array() && result.value.size() == 4,
-              "effective-visual", "返回码或形状不符");
-        if (result.code == 0 && result.value.is_array() && result.value.size() == 4) {
-            const auto &visual = result.value[2]["light"]["visual"];
-            check(visual.value("radius", 0.0) == 12.0, "effective-visual", "圆角补丁未生效");
-            check(visual.value("padding", 0.0) == 8.0 && visual.value("rowHeight", 0.0) == 100.0,
+        Out result = effective(R"({"herdr":{"light":{"visual":{"horizontalCandidatePadding":6,"horizontalCandidateGap":2}}}})");
+        check(hasAllThemes(result), "effective-visual", "返回码或形状不符");
+        if (hasAllThemes(result)) {
+            const auto &visual = result.value[4]["light"]["visual"];
+            check(visual.value("horizontalCandidatePadding", 0.0) == 6.0 && visual.value("horizontalCandidateGap", 0.0) == 2.0,
+                  "effective-visual", "横排间距补丁未生效");
+            check(visual.value("padding", 0.0) == 5.0 && visual.value("rowHeight", 0.0) == 90.0,
                   "effective-visual", "同一 visual 里未改的字段应跟随出厂");
+            check(result.value[4]["dark"] == themes[4]["dark"], "effective-visual", "深色配色不应受影响");
         }
     }
     {
         Out result = effective(R"({"claude":{"dark":null}})");
-        check(result.code == 0 && result.value.is_array() && result.value.size() == 4,
-              "effective-drop-dark", "返回码或形状不符");
-        if (result.code == 0 && result.value.is_array() && result.value.size() == 4) {
+        check(hasAllThemes(result), "effective-drop-dark", "返回码或形状不符");
+        if (hasAllThemes(result)) {
             check(result.value[1].find("dark") == result.value[1].end(), "effective-drop-dark",
                   "dark:null 应把双色主题改为单色");
         }
@@ -195,26 +208,23 @@ int main() {
     {
         const Json patch = Json{{"witch", Json{{"dark", themes[3]["light"]}}}};
         Out result = effective(patch.dump());
-        check(result.code == 0 && result.value.is_array() && result.value.size() == 4,
-              "effective-add-dark", "返回码或形状不符");
-        if (result.code == 0 && result.value.is_array() && result.value.size() == 4) {
+        check(hasAllThemes(result), "effective-add-dark", "返回码或形状不符");
+        if (hasAllThemes(result)) {
             check(result.value[3].contains("dark") && result.value[3]["dark"] == themes[3]["light"],
                   "effective-add-dark", "为单色主题添加深色配色未生效");
         }
     }
     {
         Out result = effective(R"({"gogaku":{"id":"evil"}})");
-        check(result.code == 0 && result.value.is_array() && result.value.size() == 4,
-              "effective-id-ignored", "返回码或形状不符");
-        if (result.code == 0 && result.value.is_array() && result.value.size() == 4) {
+        check(hasAllThemes(result), "effective-id-ignored", "返回码或形状不符");
+        if (hasAllThemes(result)) {
             check(result.value[0]["id"] == "gogaku", "effective-id-ignored", "补丁不得改主题身份");
             check(result.text == themes.dump(), "effective-id-ignored", "仅含 id 的补丁应等价于空补丁");
         }
     }
     {
         Out result = effective(R"({"unknown-theme":{"name":"x"}})");
-        check(result.code == 0 && result.value.is_array() && result.value.size() == 4,
-              "effective-unknown-id", "返回码或形状不符");
+        check(hasAllThemes(result), "effective-unknown-id", "返回码或形状不符");
         if (result.code == 0) check(result.text == themes.dump(), "effective-unknown-id", "未知 ID 应忽略");
     }
     for (const char *bad : {"not json", "[1,2,3]", "{\"a\":}"}) {
@@ -234,9 +244,9 @@ int main() {
     }
 
     // 求差：出厂数据直接回灌应该得到空补丁（含数值 14 与 14.0 等值）。
-    for (size_t i = 0; i < themes.size() && i < 4; ++i) {
-        const std::string id = themes[i]["id"];
-        Out patch = make(id, themes[i]);
+    for (const auto &theme : themes) {
+        const std::string id = theme["id"];
+        Out patch = make(id, theme);
         check(patch.code == 0 && patch.text == "{}", "make-identity",
               id + " 的出厂数据应求差为 {}，实际 " + patch.text);
     }
@@ -266,8 +276,7 @@ int main() {
         check(patch.code == 0 && patch.value == expected, "make-minimal",
               "补丁应只含改动字段，实际 " + patch.text);
         Out applied = effective(Json{{"gogaku", patch.value}}.dump());
-        check(applied.code == 0 && applied.value.is_array() && applied.value.size() == 4 &&
-                  applied.value[0] == edited,
+        check(hasAllThemes(applied) && applied.value[0] == edited,
               "make-roundtrip", "套用补丁后应等于草稿");
     }
     {
@@ -286,8 +295,7 @@ int main() {
                   patch.value["dark"].is_object(),
               "make-add-dark", "为单色主题添加深色配色应写入完整 dark 对象，实际 " + patch.text);
         Out applied = effective(Json{{"witch", patch.value}}.dump());
-        check(applied.code == 0 && applied.value.is_array() && applied.value.size() == 4 &&
-                  applied.value[3] == edited,
+        check(hasAllThemes(applied) && applied.value[3] == edited,
               "make-add-dark-roundtrip", "套用补丁后应等于草稿");
     }
     {
@@ -309,7 +317,7 @@ int main() {
     check(gc_themes_builtin(nullptr, &length) == 1, "bad-args", "out 为 NULL 应返回 1");
 
     if (failures == 0) {
-        std::printf("theme contract: 4 builtin themes and override patches passed\n");
+        std::printf("theme contract: %zu builtin themes and override patches passed\n", themes.size());
         return 0;
     }
     std::fprintf(stderr, "theme contract: %d 项失败\n", failures);

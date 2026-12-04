@@ -251,6 +251,8 @@ void validate(const Json &t, bool decodeImages) {
             const auto &v = p["visual"];
             if (!v.is_object()) bad("主题视觉参数格式无效。");
             number(v, "radius", 8, 0, 20); number(v, "padding", 8, 0, 20); number(v, "rowHeight", 100, 80, 140);
+            number(v, "horizontalCandidatePadding", 8, 0, 20);
+            number(v, "horizontalCandidateGap", 4, 0, 20); number(v, "horizontalPreeditGap", 4, 0, 20);
             number(v, "opacity", 100, 40, 100); number(v, "bgOpacity", 100, 0, 100); number(v, "imageOpacity", 25, 0, 100);
         }
         if (p.contains("imageData") && !p["imageData"].is_null()) {
@@ -334,7 +336,8 @@ Json builtinThemes() {
         if (code != 0 || !buffer) throw std::runtime_error("共享主题契约不可用");
         std::unique_ptr<char, void (*)(void *)> holder(buffer, gc_contract_free);
         Json parsed = Json::parse(buffer, buffer + length);
-        if (!parsed.is_array() || parsed.size() != 4) throw std::runtime_error("共享主题契约输出异常");
+        if (!parsed.is_array() || parsed.empty() || parsed.front().value("id", std::string()) != "gogaku")
+            throw std::runtime_error("共享主题契约输出异常");
         return parsed;
     }();
     return themes;

@@ -329,6 +329,10 @@ struct CandidateRenderer::Impl {
         auto visual=palette.value("visual",Json::object());
         const bool old=theme.value("id",std::string())=="rime-macos-like";
         float pad=old?8.0f:visual.value("padding",8.0f), radius=old?8.0f:visual.value("radius",8.0f);
+        const float chipGap=visual.value("horizontalCandidateGap",4.0f);
+        const bool customChipPadding=visual.contains("horizontalCandidatePadding") && !visual["horizontalCandidatePadding"].is_null();
+        const float chipPadding=customChipPadding?visual.value("horizontalCandidatePadding",8.0f):8.0f;
+        const float chipInset=customChipPadding?chipPadding:4.0f;
         float row=old?46.0f*std::clamp(legacy,12,16)/21.0f:30.0f*visual.value("rowHeight",100.0f)/100;
         scale=float(dpi?dpi:96)/96; alpha=BYTE(std::lround(visual.value("opacity",100.0)*255/100));
         auto candidates=view.value("candidates",Json::array()); if (!candidates.is_array()) candidates=Json::array();
@@ -368,23 +372,23 @@ struct CandidateRenderer::Impl {
         float height=2*pad+sourceHeight+row*count+footer+actions;
         if (horizontal && !toastOnly && count) {
             const float minW=320.0f, maxW=860.0f;
-            float chipX=pad+4, chipH=std::max(28.0f,row*0.65f), rowY=pad+sourceHeight+(sourceHeight?4.0f:0);
+            float chipX=pad+4, chipH=std::max(28.0f,row*0.65f);
             std::wstring glossLine;
             for (size_t i=0;i<count;++i) {
                 bool chosen=i==local;
                 auto word=text(candidates[i],"text");
                 float iw=measure(std::to_wstring(i+1),index.p), ww=measure(word,cn.p);
-                float chipW=iw+6+ww+16;
+                float chipW=iw+6+ww+2*chipPadding;
                 if (chosen && glossOn) {
                     auto gloss=text(candidates[i],"gloss");
                     if (!gloss.empty()) glossLine=gloss;
                 }
                 width=std::max(width,chipX+chipW+pad);
-                chipX+=chipW+4;
+                chipX+=chipW+chipGap;
             }
             float glossH=(!glossLine.empty())?20.0f:0;
             width=std::clamp(width,minW,maxW);
-            height=pad+sourceHeight+(sourceHeight>0?4.0f:0)+chipH+glossH+footer+pad;
+            height=pad+sourceHeight+(sourceHeight>0?visual.value("horizontalPreeditGap",4.0f):0)+chipH+glossH+footer+pad;
         }
         if (toastOnly) { width=std::clamp(measure(toast,cn.p)+32,64.0f,440.0f); height=56; }
         height=std::max(height,32.0f);
@@ -450,21 +454,24 @@ struct CandidateRenderer::Impl {
                 target->PopAxisAlignedClip(); y+=sourceHeight;
             }
             if (horizontal) {
-                float chipY=y, chipH=std::max(28.0f,row*0.65f), x=pad+4;
+                // 未配置时保留系统渲染旧位置。
+                float chipY=y+(sourceHeight>0&&count?visual.value("horizontalPreeditGap",0.0f):0), chipH=std::max(28.0f,row*0.65f), x=pad+4;
                 std::wstring glossLine;
                 for (size_t i=0;i<count;++i) {
                     bool chosen=i==local;
                     auto word=text(candidates[i],"text");
                     float iw=measure(std::to_wstring(i+1),index.p), ww=measure(word,cn.p);
-                    float chipW=iw+6+ww+16;
+                    float chipW=iw+6+ww+2*chipPadding;
                     auto rect=D2D1::RectF(x,chipY,x+chipW,chipY+chipH);
                     if (chosen) target->FillRoundedRectangle(D2D1::RoundedRect(rect,4,4),ink("highlight"));
-                    draw(std::to_wstring(i+1),index.p,D2D1::RectF(x+4,chipY,x+4+iw,chipY+chipH),chosen?"highlightText":"index");
-                    draw(word,cn.p,D2D1::RectF(x+4+iw+6,chipY,x+chipW-4,chipY+chipH),chosen?"highlightText":"text");
+                    draw(std::to_wstring(i+1),index.p,D2D1::RectF(x+chipInset,chipY,x+chipInset+iw,chipY+chipH),chosen?"highlightText":"index");
+                    draw(word,cn.p,D2D1::RectF(x+chipInset+iw+6,chipY,x+chipW-chipInset,chipY+chipH),chosen?"highlightText":"text");
                     Hit hit; hit.action=Action::Choose; hit.index=i;
-                    targets.push_back({pixels(rect,scale),hit});
+                    auto hitRect=pixels(rect,scale);
+                    if (i && chipGap==0) hitRect.left=LONG(std::ceil(rect.left*scale));
+                    targets.push_back({hitRect,hit});
                     if (chosen && glossOn) { auto g=text(candidates[i],"gloss"); if (!g.empty()) glossLine=g; }
-                    x+=chipW+4;
+                    x+=chipW+chipGap;
                 }
                 y=chipY+chipH;
                 if (!glossLine.empty()) { draw(glossLine,en.p,D2D1::RectF(pad+4,y,width-pad-8,y+20),"comment"); y+=22; }

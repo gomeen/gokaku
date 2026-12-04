@@ -58,22 +58,31 @@ public struct CandidateThemeTypography: Codable, Equatable, Sendable {
 public struct CandidateThemeVisual: Codable, Equatable, Sendable {
     public var radius: Double
     public var padding: Double
+    public var horizontalCandidatePadding: Double?
+    public var horizontalCandidateGap: Double?
+    public var horizontalPreeditGap: Double?
     public var rowHeight: Double
     public var opacity: Double
     public var bgOpacity: Double
     public var imageOpacity: Double
 
     public init(radius: Double = 8, padding: Double = 8, rowHeight: Double = 100,
-                opacity: Double = 100, bgOpacity: Double = 100, imageOpacity: Double = 25) {
+                opacity: Double = 100, bgOpacity: Double = 100, imageOpacity: Double = 25,
+                horizontalCandidatePadding: Double? = nil, horizontalCandidateGap: Double? = nil,
+                horizontalPreeditGap: Double? = nil) {
         self.radius = radius; self.padding = padding; self.rowHeight = rowHeight
         self.opacity = opacity; self.bgOpacity = bgOpacity; self.imageOpacity = imageOpacity
+        self.horizontalCandidatePadding = horizontalCandidatePadding
+        self.horizontalCandidateGap = horizontalCandidateGap
+        self.horizontalPreeditGap = horizontalPreeditGap
     }
     public var isValid: Bool {
         [(radius, 0.0...20.0), (padding, 0.0...20.0), (rowHeight, 80.0...140.0),
+         (horizontalCandidatePadding ?? 8, 0.0...20.0), (horizontalCandidateGap ?? 4, 0.0...20.0), (horizontalPreeditGap ?? 4, 0.0...20.0),
          (opacity, 40.0...100.0), (bgOpacity, 0.0...100.0), (imageOpacity, 0.0...100.0)]
             .allSatisfy { $0.0.isFinite && $0.1.contains($0.0) }
     }
-    private enum CodingKeys: String, CodingKey { case radius, padding, rowHeight, opacity, bgOpacity, imageOpacity }
+    private enum CodingKeys: String, CodingKey { case radius, padding, rowHeight, opacity, bgOpacity, imageOpacity, horizontalCandidatePadding, horizontalCandidateGap, horizontalPreeditGap }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(radius: try c.decodeIfPresent(Double.self, forKey: .radius) ?? 8,
@@ -81,13 +90,19 @@ public struct CandidateThemeVisual: Codable, Equatable, Sendable {
                   rowHeight: try c.decodeIfPresent(Double.self, forKey: .rowHeight) ?? 100,
                   opacity: try c.decodeIfPresent(Double.self, forKey: .opacity) ?? 100,
                   bgOpacity: try c.decodeIfPresent(Double.self, forKey: .bgOpacity) ?? 100,
-                  imageOpacity: try c.decodeIfPresent(Double.self, forKey: .imageOpacity) ?? 25)
+                  imageOpacity: try c.decodeIfPresent(Double.self, forKey: .imageOpacity) ?? 25,
+                  horizontalCandidatePadding: c.contains(.horizontalCandidatePadding) ? try c.decode(Double.self, forKey: .horizontalCandidatePadding) : nil,
+                  horizontalCandidateGap: try c.decodeIfPresent(Double.self, forKey: .horizontalCandidateGap),
+                  horizontalPreeditGap: try c.decodeIfPresent(Double.self, forKey: .horizontalPreeditGap))
         guard isValid else { throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Invalid theme visual metrics")) }
     }
     public func encode(to encoder: Encoder) throws {
         guard isValid else { throw EncodingError.invalidValue(self, .init(codingPath: encoder.codingPath, debugDescription: "Invalid theme visual metrics")) }
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(radius, forKey: .radius); try c.encode(padding, forKey: .padding)
+        try c.encodeIfPresent(horizontalCandidatePadding, forKey: .horizontalCandidatePadding)
+        try c.encodeIfPresent(horizontalCandidateGap, forKey: .horizontalCandidateGap)
+        try c.encodeIfPresent(horizontalPreeditGap, forKey: .horizontalPreeditGap)
         try c.encode(rowHeight, forKey: .rowHeight); try c.encode(opacity, forKey: .opacity)
         try c.encode(bgOpacity, forKey: .bgOpacity); try c.encode(imageOpacity, forKey: .imageOpacity)
     }
@@ -188,8 +203,8 @@ struct LossyCandidateThemes: Decodable {
 
 public enum BuiltinCandidateThemes {
     /// 数据源是共享核心的 gc_themes_builtin（shared/GogakuCore/theme_contract.cpp）。
-    /// 这里只把规范 JSON 解码成本端类型，不携带调色板数据；锚点色由两端的
-    /// theme_contract_test 冻结，改调色板必须改那一份并同步两处向量。
+    /// 这里只把规范 JSON 解码成本端类型，不携带调色板数据；锚点色由两端共跑的
+    /// theme_contract_test 冻结。
     public static let all: [CandidateTheme] = {
         var buffer: UnsafeMutablePointer<CChar>?
         var length = 0
@@ -200,7 +215,7 @@ public enum BuiltinCandidateThemes {
         defer { gc_contract_free(output) }
         let data = Data(bytes: output, count: length)
         guard let themes = try? JSONDecoder().decode([CandidateTheme].self, from: data),
-              themes.count == 4 else {
+              themes.first?.id == .gogaku else {
             fatalError("内置主题契约输出无法解码为本端主题类型")
         }
         return themes

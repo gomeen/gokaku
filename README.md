@@ -51,7 +51,7 @@ Mac 开发版与 stable 的旧构建记录仍可从 Git 历史和发布记录追
 - [发布与构包](docs/release.md)：日常 fast 档、release 与 host 验证、双端构包、publish-release 与 Draft 发布步骤。
 - [Windows 安装说明](docs/windows-testing.md)：Setup.exe 安装、安装即启用、启用状态卡片、限定验证边界。
 - [Windows 安装体验优化调研](docs/research-windows-install-optimization.md)：自动启用、签名、winget 分发与升级占用的方案对比。
-- [主题与皮肤规格](docs/skin-themes.md)：四套内置主题、单／双色、主题包格式与预览几何。
+- [主题与皮肤规格](docs/skin-themes.md)：内置主题、单／双色、主题包格式与预览几何。
 - [变更记录](CHANGELOG.md)：各版本变更摘要。
 - [工程化检查](docs/validation/engineering-readiness.md)：交付链路六项检查、整改与发布阻塞分列。
 - [双端功能对照](docs/feature-parity.md)：逐项实现／验证状态、平台差异与本轮缺口。

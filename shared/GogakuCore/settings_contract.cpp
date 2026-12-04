@@ -2,6 +2,7 @@
 // 的向量冻结；这里不碰平台路径、不写盘、不建线程。
 // gogaku_core.h 经相对路径引用，避免平台构建脚本为它加 -I。
 #include "include/gogaku_core.h"
+#include "builtin_theme_catalog.h"
 // 相对路径引用共享第三方（shared/third_party），平台构建无需额外 -I。
 #include "../third_party/json.hpp"
 
@@ -188,12 +189,6 @@ Json themeObjects(const Json &value) {
     return out;
 }
 
-// 内置主题 ID 是共享数据的一部分：覆盖补丁只认这四个键。
-const std::unordered_set<std::string> &builtinThemeIds() {
-    static const std::unordered_set<std::string> ids = {"gogaku", "claude", "grok", "witch"};
-    return ids;
-}
-
 // 覆盖补丁是「相对出厂主题的 Merge Patch」。读侧只做结构清理：非对象整体
 // 丢弃、非内置 ID 丢弃、剥除 id（不得改主题身份）、空补丁丢弃。补丁内部的
 // 键是否合法由两端套用后的解码／校验判定。
@@ -201,7 +196,7 @@ Json builtinOverrides(const Json &value) {
     Json out = Json::object();
     if (!value.is_object()) return out;
     for (auto entry = value.begin(); entry != value.end(); ++entry) {
-        if (builtinThemeIds().count(entry.key()) == 0) continue;
+        if (!gogaku::isBuiltinThemeId(entry.key())) continue;
         if (!entry.value().is_object()) continue;
         Json patch = entry.value();
         patch.erase("id");

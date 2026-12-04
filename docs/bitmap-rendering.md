@@ -43,7 +43,7 @@ macOS 从核心 dylib 导出新增 C ABI，不改变现有 ABI v4。Windows x86 
 
 `python3 scripts/verify.py --profile fast` 构建并运行核心和 Swift 回归；`--profile release --only asan-ubsan --quick` 同时执行共享渲染器插桩向量与 2,000 随机输入序列。缺少字体导致跳过不算通过。构建与验证脚本共享测试字体选择，CTest 不缓存配置时的字体路径。
 
-`probes/render-shared-panel.py` 通过 C ABI 输出四主题×深浅色×横竖排的 PNG、命中表、像素哈希与首帧／稳态耗时。哈希只对指定字体和构建可复现，不以系统字体制作跨机器固定 golden。完整执行结果记录在[位图渲染接入验收](validation/bitmap-rendering.md)。
+`probes/render-shared-panel.py` 通过 C ABI 遍历所有内置主题，输出深浅色×横竖排的 PNG、命中表、像素哈希与首帧／稳态耗时。哈希只对指定字体和构建可复现，不以系统字体制作跨机器固定 golden。完整执行结果记录在[位图渲染接入验收](validation/bitmap-rendering.md)。
 
 S1 的 Windows 观感及性能门槛尚未完成；[spike 记录](validation/bitmap-renderer-spike.md)已纠正此前“四问全过”的过度表述。离屏耗时不包括宿主读取、窗口提交与实际按键，不能等同逐键 UI 线程 p95≤5ms 或热态候选 p95≤30ms。当前保留回退，真实 IMK／TSF、全部皮肤热更新和当前安装包验收须另行完成。
 

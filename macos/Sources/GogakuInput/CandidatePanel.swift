@@ -437,7 +437,7 @@ final class PanelLayout {
             let index = candidateIndexText("\(offset + 1)", selected: selected, theme: theme)
             let word = theme.text(candidate.target, font: theme.candidateFont, englishFont: theme.candidateEnglishFont,
                                   color: selected ? theme.selectedText : theme.candidateText)
-            let pad: CGFloat = 8
+            let pad = m.horizontalCandidatePadding
             let chipW = index.widthPt + 5 + word.widthPt + pad * 2
             rows.append(Row(indexOfShown: offset,
                               frame: NSRect(x: chipX, y: rowYBase, width: chipW, height: rowH),
@@ -445,7 +445,7 @@ final class PanelLayout {
                               index: index, indexWidth: index.widthPt, indexX: chipX + pad,
                               wordX: chipX + pad + index.widthPt + 5, word: word, wordWidth: word.widthPt,
                               annotation: nil, annotationX: 0, annotationWidth: 0, annotationLines: 0))
-            chipX += chipW + 4
+            chipX += chipW + m.horizontalCandidateGap
         }
         var glossLine: NSAttributedString?
         if view.horizontalGlossRowEnabled, view.candidates.indices.contains(inPage) {
@@ -470,7 +470,7 @@ final class PanelLayout {
         let panelW = innerW + m.windowPadding * 2
         var y = m.windowPadding
         let preRect = pre != nil ? NSRect(x: m.windowPadding, y: y, width: innerW, height: m.preeditLineHeight) : .zero
-        if pre != nil { y += m.preeditLineHeight + 4 }
+        if pre != nil { y += m.preeditLineHeight + (rows.isEmpty ? 4 : m.horizontalPreeditGap) }
         let rowY = y
         let shifted = rows.map {
             Row(indexOfShown: $0.indexOfShown,

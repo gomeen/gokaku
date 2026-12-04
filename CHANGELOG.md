@@ -2,6 +2,11 @@
 
 人类可读的版本变更说明。版本规则见 [docs/versioning.md](docs/versioning.md)；验收状态以 [docs/validation/native-development.md](docs/validation/native-development.md) 为准，本文不重复验收结论。
 
+### 0.6.0
+
+- 新增内置候选窗主题 **Herdr**。沿用 Gogaku 浅深配色，搭配苹方与 JetBrains Mono、90% 行高。可在设置的「皮肤」页应用，默认外观不变。
+- 「皮肤 → 形状与间距」可分别调整横排候选内左右留白与候选之间的间距，支持横排预览、保存及主题包导入导出。
+
 ### 0.5.4（2026-11-27，stable 定版）
 
 - 修复普通模式下切换中英时可能漏掉 Shift 单击的问题。macOS 切换输入控制器时会收起旧提示。Windows 在同一安全输入上下文就绪后可补发有效的单击，并在当前光标旁显示提示。

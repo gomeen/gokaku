@@ -27,8 +27,8 @@ extern "C" {
 #  error "gc_themes_builtin 声明需要先包含 gogaku_core.h，或定义 GOGAKU_SETTINGS_CONTRACT_STATIC"
 #endif
 
-/* 输出四套内置主题（gogaku、claude、grok、witch）的规范 JSON 数组，形状
- * 与两端消费的主题对象一致：[{id, name, light: {10 个语义色＋visual},
+/* 输出出厂主题目录的规范 JSON 数组，形状与两端消费的主题对象一致：
+ * [{id, name, light: {10 个语义色＋visual},
  * dark?: 同 light, typography: {fontCN, fontEN, fontSize, indexSize}}]。
  * rime-macos-like 不在数组内，两端各自把它别名到数组首项并覆盖 id。
  * 成功时 *out 为库内分配的 NUL 结尾 UTF-8，用 gc_contract_free 释放。

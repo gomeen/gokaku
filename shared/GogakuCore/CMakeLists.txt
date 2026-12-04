@@ -175,7 +175,7 @@ target_link_libraries(gogaku_core_settings_contract_test PRIVATE GogakuCore)
 gogaku_enable_sanitizers(gogaku_core_settings_contract_test)
 add_test(NAME settings_contract COMMAND gogaku_core_settings_contract_test)
 
-# 内置主题契约向量：四套主题的调色板与排版（共享数据冻结）。
+# 内置主题契约向量：出厂主题目录的调色板与排版（共享数据冻结）。
 add_executable(gogaku_core_theme_contract_test tests/theme_contract_test.cpp)
 target_include_directories(gogaku_core_theme_contract_test PRIVATE include "${CMAKE_CURRENT_SOURCE_DIR}/../third_party")
 target_link_libraries(gogaku_core_theme_contract_test PRIVATE GogakuCore)

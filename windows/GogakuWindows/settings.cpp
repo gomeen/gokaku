@@ -63,9 +63,13 @@ const SchemeOption SchemeOptions[] = {
 constexpr size_t kSchemeOptionCount = sizeof(SchemeOptions)/sizeof(SchemeOptions[0]);
 const char *ColorKeys[] = {"background","border","text","comment","index","highlight","highlightText","highlightComment","cursor","page"};
 const wchar_t *ColorLabels[] = {L"背景",L"边框",L"候选文字",L"翻译文字",L"序号",L"高亮背景",L"高亮文字",L"选中翻译",L"输入与光标",L"页码"};
-const char *VisualKeys[] = {"radius","padding","rowHeight","opacity","bgOpacity","imageOpacity"};
-const wchar_t *VisualLabels[] = {L"圆角 (0–20)",L"内边距 (0–20)",L"行高 % (80–140)",L"整体不透明度 %",L"背景色不透明度 %",L"背景图不透明度 %"};
-bool isBuiltinThemeId(const std::string &id){return id=="gogaku"||id=="claude"||id=="grok"||id=="witch";}
+const char *VisualKeys[] = {"radius","padding","rowHeight","opacity","bgOpacity","imageOpacity","horizontalCandidatePadding","horizontalCandidateGap"};
+const wchar_t *VisualLabels[] = {L"圆角 (0–20)",L"内边距 (0–20)",L"行高 % (80–140)",L"整体不透明度 %",L"背景色不透明度 %",L"背景图不透明度 %",L"横排候选左右留白 (0–20)",L"横排候选间距 (0–20)"};
+constexpr double VisualDefaults[] = {8,8,100,100,100,25,8,4};
+bool isBuiltinThemeId(const std::string &id){
+    static const auto themes=gw::builtinThemes();
+    return std::any_of(themes.begin(),themes.end(),[&id](const Json &theme){return theme["id"]==id;});
+}
 // settings.builtinThemeOverrides[id]；没有覆盖时返回 nullptr。
 const Json *overrideFor(const Json &settings,const std::string &id){
     if(!settings.is_object())return nullptr;
@@ -309,7 +313,7 @@ struct App {
     void *activeCatalogDialog=nullptr;   // CatalogDialog*（类型在其定义之后）
     std::unique_ptr<gw::CandidateRenderer> renderer;
     std::string wordBaseline; int currentPage=0,scroll=0,contentHeight=0,themeIndex=0,wordKind=0,recording=-1;
-    bool building=false,themeEditing=false,themeTouched=false,themeBusy=false,previewDark=false,closed=false,wordReady=false;
+    bool building=false,themeEditing=false,themeTouched=false,themeBusy=false,previewDark=false,previewHorizontal=false,closed=false,wordReady=false;
     uint64_t generation=0;UINT dpi=96;std::wstring themeError; std::vector<std::wstring> fonts;
     bool liteInstall = false;
     bool onPage(const wchar_t *name) const {
@@ -1046,7 +1050,10 @@ void App::openCatalogDialog() {
     if(onPage(L"扩展词库")) loadDicts();
 }
 
-void App::fillThemes(){themeList=gw::effectiveBuiltinThemes(settings);std::set<std::string> ids={"rime-macos-like","gogaku","claude","grok","witch"};
+void App::fillThemes(){
+    themeList=gw::effectiveBuiltinThemes(settings);
+    std::set<std::string> ids={"rime-macos-like"};
+    for(const auto &t:themeList)ids.insert(t["id"].get<std::string>());
     for(const auto &t:settings.value("userCandidateThemes",Json::array()))try{auto id=t.value("id",std::string());if(!ids.insert(id).second)continue;gw::validateTheme(t);themeList.push_back(t);}catch(...){}
 }
 // 选中项决定底部最后一个按钮：用户主题是「删除…」，内置主题是「恢复默认」
@@ -1096,6 +1103,7 @@ void App::skinPage(){
         const bool applying=themeDraft.value("id",std::string())==currentThemeId(settings);
         label(L"主题编辑（草稿）",54,24,20,420);button(L"返回",410,20,88,90);button(applying?L"保存并应用":L"保存",411,124,88,90);button(L"导出草稿…",412,228,88,140);
         combo(413,{L"浅色／单色",L"深色"},previewDark?1:0,20,134,180);button(themeDraft.contains("dark")?L"改为单色":L"增加深色",414,220,134,140);
+        combo(415,{L"竖排预览",L"横排预览"},previewHorizontal?1:0,370,134,125);
         label(L"主题与字体",190,24,20,420);
         label(L"名称",226,24,20,135);edit(gw::wide(themeDraft.value("name",std::string())),450,160,222,280);
         auto type=themeDraft.value("typography",Json::object());
@@ -1107,22 +1115,22 @@ void App::skinPage(){
         label(L"序号字号 (8–20)",386,24,20,140);edit(gw::wide(type.value("indexSize",Json(11)).dump()),454,160,382,100);
         const auto &p=previewDark&&themeDraft.contains("dark")?themeDraft["dark"]:themeDraft["light"];auto v=p.value("visual",Json::object());
         label(L"形状、间距与透明度",434,24,20,420);
-        const double defaults[]={8,8,100,100,100,25};
-        for(int i=0;i<6;++i){int y=472+i*40;label(VisualLabels[i],y,24,20,195);edit(gw::wide(v.value(VisualKeys[i],Json(defaults[i])).dump()),460+i,220,y-4,120);}
-        label(L"背景图片（规范化为 PNG）",726,24,20,420);button(L"选择图片…",420,20,758,130);button(L"移除图片",421,164,758,130);
-        label(p.contains("imageData")?L"此配色已包含图片":L"此配色未设置图片",800,26,20,420);
-        label(L"颜色（#RRGGBB）",846,24,20,420);
-        for(int i=0;i<10;++i){int y=884+i*40;label(ColorLabels[i],y,24,20,135);wchar_t hex[10];swprintf(hex,10,L"#%06X",p.value(ColorKeys[i],0u));edit(hex,480+i,160,y-4,150);button(L"选色…",500+i,328,y-4,100);actions[500+i]=[this,i](int n){if(n!=BN_CLICKED)return;auto &p=themeDraft[previewDark?"dark":"light"];uint32_t rgb=p.value(ColorKeys[i],0u);static COLORREF custom[16]{};CHOOSECOLORW cc{};cc.lStructSize=sizeof(cc);cc.hwndOwner=window;cc.rgbResult=RGB(rgb>>16,(rgb>>8)&255,rgb&255);cc.lpCustColors=custom;cc.Flags=CC_FULLOPEN|CC_RGBINIT;
+        for(int i=0;i<8;++i){int y=472+i*40;label(VisualLabels[i],y,24,20,195);edit(gw::wide(v.value(VisualKeys[i],Json(VisualDefaults[i])).dump()),460+i,220,y-4,120);}
+        label(L"背景图片（规范化为 PNG）",806,24,20,420);button(L"选择图片…",420,20,838,130);button(L"移除图片",421,164,838,130);
+        label(p.contains("imageData")?L"此配色已包含图片":L"此配色未设置图片",880,26,20,420);
+        label(L"颜色（#RRGGBB）",926,24,20,420);
+        for(int i=0;i<10;++i){int y=964+i*40;label(ColorLabels[i],y,24,20,135);wchar_t hex[10];swprintf(hex,10,L"#%06X",p.value(ColorKeys[i],0u));edit(hex,480+i,160,y-4,150);button(L"选色…",500+i,328,y-4,100);actions[500+i]=[this,i](int n){if(n!=BN_CLICKED)return;auto &p=themeDraft[previewDark?"dark":"light"];uint32_t rgb=p.value(ColorKeys[i],0u);static COLORREF custom[16]{};CHOOSECOLORW cc{};cc.lStructSize=sizeof(cc);cc.hwndOwner=window;cc.rgbResult=RGB(rgb>>16,(rgb>>8)&255,rgb&255);cc.lpCustColors=custom;cc.Flags=CC_FULLOPEN|CC_RGBINIT;
             if(ChooseColorW(&cc)){wchar_t s[10];swprintf(s,10,L"#%02X%02X%02X",GetRValue(cc.rgbResult),GetGValue(cc.rgbResult),GetBValue(cc.rgbResult));SetWindowTextW(get(480+i),s);readThemeControls();}};}
-        label(L"",1300,88,20,420);SetWindowLongPtrW(controls.back(),GWLP_ID,430);
+        label(L"",1380,88,20,420);SetWindowLongPtrW(controls.back(),GWLP_ID,430);
         actions[410]=[this](int n){if(n==BN_CLICKED&&leaveTheme()){themeEditing=false;buildPage();}};
         actions[411]=[this](int n){if(n==BN_CLICKED)saveTheme();};
         actions[412]=[this](int n){if(n!=BN_CLICKED||themeBusy)return;readThemeControls();if(!themeError.empty())throw std::runtime_error(gw::utf8(themeError));auto path=pickFile(window,true,L"Gogaku 主题 (*.gogakutheme)\0*.gogakutheme\0\0",L"gogakutheme");if(!path)return;auto t=themeDraft;themeBusy=true;status(L"正在后台导出当前草稿…");job("export",[path,t](){gw::exportTheme(*path,t);return Json::object();});};
         actions[413]=[this](int n){if(n!=CBN_SELCHANGE)return;readThemeControls();bool wanted=SendMessageW(get(413),CB_GETCURSEL,0,0)==1;if(wanted&&!themeDraft.contains("dark")){SendMessageW(get(413),CB_SETCURSEL,0,0);status(L"请先增加深色配色。");return;}if(!themeError.empty())throw std::runtime_error(gw::utf8(themeError));previewDark=wanted;buildPage();};
         actions[414]=[this](int n){if(n!=BN_CLICKED)return;readThemeControls();if(!themeError.empty())throw std::runtime_error(gw::utf8(themeError));if(themeDraft.contains("dark")){if(previewDark)themeDraft["light"]=themeDraft["dark"];themeDraft.erase("dark");previewDark=false;}else themeDraft["dark"]=themeDraft["light"];themeTouched=true;buildPage();};
+        actions[415]=[this](int n){if(n==CBN_SELCHANGE){previewHorizontal=SendMessageW(get(415),CB_GETCURSEL,0,0)==1;refreshPreview();}};
         actions[420]=[this](int n){if(n!=BN_CLICKED||themeBusy)return;auto path=pickFile(window,false,L"图片 (*.png;*.jpg;*.jpeg;*.webp)\0*.png;*.jpg;*.jpeg;*.webp\0\0",L"png");if(!path)return;themeBusy=true;auto appearance=previewDark?"dark":"light";status(L"正在后台实际解码并规范化图片…");job("image",[path,appearance](){auto value=gw::normalizeImage(*path);value["appearance"]=appearance;return value;});};
         actions[421]=[this](int n){if(n!=BN_CLICKED)return;themeDraft[previewDark?"dark":"light"].erase("imageData");themeTouched=true;buildPage();};
-        for(int id:{450,451,452,453,454,460,461,462,463,464,465,480,481,482,483,484,485,486,487,488,489})actions[id]=[this](int n){if(n==EN_CHANGE||n==CBN_EDITCHANGE||n==CBN_SELCHANGE){themeTouched=true;debounce();}};
+        for(int id:{450,451,452,453,454,460,461,462,463,464,465,466,467,480,481,482,483,484,485,486,487,488,489})actions[id]=[this](int n){if(n==EN_CHANGE||n==CBN_EDITCHANGE||n==CBN_SELCHANGE){themeTouched=true;debounce();}};
     }
     ShowWindow(preview,SW_SHOW);refreshPreview();
 }
@@ -1130,11 +1138,13 @@ void App::openTheme(Json theme,bool fresh){if(themeBusy)return;if(fresh)theme["i
     // 内置主题的冲突基线是打开时的覆盖补丁（无覆盖为空对象）。
     const Json *existing=fresh?nullptr:overrideFor(settings,theme.value("id",std::string()));
     themeOverrideBaseline=existing?*existing:Json::object();
-    themeEditing=true;themeTouched=fresh;previewDark=false;themeError.clear();buildPage();}
+    themeEditing=true;themeTouched=fresh;previewDark=false;previewHorizontal=settings.value("candidateLayout",std::string())=="horizontal";themeError.clear();buildPage();}
 void App::readThemeControls(){if(!themeEditing||!get(450))return;
     try{auto next=themeDraft;next["name"]=gw::utf8(content(get(450)));auto &t=next["typography"];t["fontCN"]=gw::utf8(content(get(451)));t["fontEN"]=gw::utf8(content(get(452)));
         auto numeric=[&](int id){auto s=trim(content(get(id)));size_t read=0;double value=std::stod(s,&read);if(read!=s.size()||!std::isfinite(value))throw std::runtime_error("数值输入无效");return value;};
-        t["fontSize"]=numeric(453);t["indexSize"]=numeric(454);auto &p=next[previewDark?"dark":"light"];for(int i=0;i<6;++i)p["visual"][VisualKeys[i]]=numeric(460+i);
+        t["fontSize"]=numeric(453);t["indexSize"]=numeric(454);auto &p=next[previewDark?"dark":"light"];
+        auto &visual=p["visual"];for(int i=0;i<8;++i){const auto value=numeric(460+i);
+            if(i<6||visual.contains(VisualKeys[i])||value!=VisualDefaults[i])visual[VisualKeys[i]]=value;}
         for(int i=0;i<10;++i){auto s=trim(content(get(480+i)));if(s.size()!=7||s[0]!=L'#'||!std::all_of(s.begin()+1,s.end(),[](wchar_t c){return iswxdigit(c)!=0;}))throw std::runtime_error("颜色必须为 #RRGGBB");p[ColorKeys[i]]=std::stoul(s.substr(1),nullptr,16);}
         // Images were actually decoded at import/selection. Avoid repeatedly
         // normalizing megabytes while typing a font or color value.
@@ -1142,7 +1152,10 @@ void App::readThemeControls(){if(!themeEditing||!get(450))return;
         themeDraft=next;themeError.clear();SetWindowTextW(get(430),L"");refreshPreview();
     }catch(const std::exception &e){themeError=message(e);SetWindowTextW(get(430),(L"草稿未保存："+themeError).c_str());}
 }
-void App::refreshPreview(){if(!onPage(L"皮肤"))return;try{auto theme=themeEditing?themeDraft:themeList.at(size_t(themeIndex));if(!renderer)renderer=std::make_unique<gw::CandidateRenderer>();renderer->render(gw::candidatePreview(),theme,previewDark,settings.value("candidateFontSize",14),dpi,settings);InvalidateRect(preview,nullptr,TRUE);
+void App::refreshPreview(){if(!onPage(L"皮肤"))return;try{auto theme=themeEditing?themeDraft:themeList.at(size_t(themeIndex));if(!renderer)renderer=std::make_unique<gw::CandidateRenderer>();auto previewSettings=settings;auto view=gw::candidatePreview();
+        if(themeEditing){previewSettings["candidateLayout"]=previewHorizontal?"horizontal":"vertical";
+            if(previewHorizontal)view["candidates"].erase(view["candidates"].begin()+3,view["candidates"].end());}
+        renderer->render(view,theme,previewDark,settings.value("candidateFontSize",14),dpi,previewSettings);InvalidateRect(preview,nullptr,TRUE);
         const auto &p=previewDark&&theme.contains("dark")?theme["dark"]:theme["light"];auto luminance=[](uint32_t rgb){double sum=0;double weights[]={.2126,.7152,.0722};for(int i=0;i<3;++i){double c=double((rgb>>(16-i*8))&255)/255;sum+=weights[i]*(c<=.04045?c/12.92:std::pow((c+.055)/1.055,2.4));}return sum;};
         double a=luminance(p.value("background",0u)),b=luminance(p.value("text",0u));double contrast=(std::max(a,b)+.05)/(std::min(a,b)+.05);std::wstring warning=contrast<4.5?L"提示：候选文字与纯色背景对比度低于 4.5:1。":L"";
         auto visual=p.value("visual",Json::object());if(p.contains("imageData")||visual.value("opacity",100.0)<100||visual.value("bgOpacity",100.0)<100)warning+=L" 透明／图片背景请检查实际可读性。";

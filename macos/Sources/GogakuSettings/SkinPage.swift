@@ -9,6 +9,7 @@ struct SkinPage: View {
     @ObservedObject var editor: SkinEditorSession
     @State private var selected: CandidateThemeID = .gogaku
     @State private var dark = false
+    @State private var previewHorizontal = false
     @State private var busy = false
     @State private var failure: String?
     /// 有效内置主题（已套用覆盖补丁）缓存：列表与预览每帧都要用，避免每次
@@ -142,6 +143,8 @@ struct SkinPage: View {
                         editorSection("形状与间距") {
                             visualSlider("圆角", key: \.radius, range: 0...20, unit: " px")
                             visualSlider("内边距", key: \.padding, range: 0...20, unit: " px")
+                            horizontalSpacingSlider("横排候选左右留白", key: \.horizontalCandidatePadding, fallback: 8)
+                            horizontalSpacingSlider("横排候选之间的间距", key: \.horizontalCandidateGap, fallback: 4)
                             visualSlider("行高比例", key: \.rowHeight, range: 80...140)
                         }
                         Divider()
@@ -194,11 +197,21 @@ struct SkinPage: View {
                     simulationButton("模拟深色", value: true)
                 }
             }
-            // 只有配置列滚动。较小窗口或极端字号时预览有自己的滚动空间，不挤压页脚。
+            if editing {
+                Picker("预览排列", selection: $previewHorizontal) {
+                    Text("竖排").tag(false)
+                    Text("横排").tag(true)
+                }.pickerStyle(.segmented).padding(.top, 8)
+            }
+            // 较小窗口或极端字号时预览有自己的滚动空间，不挤压页脚。
             ScrollView {
-                SkinPreview(theme: value, dark: dark)
-                    .frame(width: 240)
-                    .padding(.horizontal, 4).padding(.bottom, 10)
+                Group {
+                    if editing && previewHorizontal {
+                        ScrollView(.horizontal) { SkinPreview(theme: value, dark: dark, horizontal: true) }
+                    } else {
+                        SkinPreview(theme: value, dark: dark).frame(width: 240)
+                    }
+                }.padding(.horizontal, 4).padding(.bottom, 10)
                     .frame(maxWidth: .infinity)
             }.scrollIndicators(.never).padding(.top, 24)
         }.frame(width: editing ? 293 : 270).frame(maxHeight: .infinity, alignment: .top)
@@ -263,6 +276,14 @@ struct SkinPage: View {
     private func visualSlider(_ label: String, key: WritableKeyPath<CandidateThemeVisual, Double>, range: ClosedRange<Double>, unit: String = "%") -> some View {
         let binding = Binding(get: { editor.draft?.palette(darkAppearance: dark).visual[keyPath: key] ?? range.lowerBound }, set: { value in updatePalette { $0.visual[keyPath: key] = value } })
         return slider(label, value: binding, range: range, unit: unit)
+    }
+    private func horizontalSpacingSlider(_ label: String, key: WritableKeyPath<CandidateThemeVisual, Double?>, fallback: Double) -> some View {
+        let binding = Binding(get: { editor.draft?.palette(darkAppearance: dark).visual[keyPath: key] ?? fallback },
+                              set: { value in
+            previewHorizontal = true
+            updatePalette { $0.visual[keyPath: key] = value }
+        })
+        return slider(label, value: binding, range: 0...20, unit: " pt")
     }
     private func slider(_ label: String, value: Binding<Double>, range: ClosedRange<Double>, unit: String) -> some View {
         labeled(label) {
@@ -458,15 +479,36 @@ private func contrastWarning(_ p: CandidatePalette) -> String? {
 private struct SkinPreview: View {
     let theme: CandidateTheme
     let dark: Bool
+    var horizontal = false
     private let words = [("你好", "int. hello"), ("拟好", "v. draft"), ("你号", "n. number"), ("你好呀", "hello"), ("您好", "hello"), ("hello", "你好"), ("拟耗", "v. plan"), ("你好吗", "how are you"), ("倪浩", "name")]
     private var p: CandidatePalette { theme.palette(darkAppearance: dark) }
     private func font(_ name: String, size: Double) -> Font {
         guard name != "system-ui", let actual = NSFont(name: name, size: size) ?? NSFontManager.shared.font(withFamily: name, traits: [], weight: 5, size: size) else { return .system(size: size) }
         return Font(actual)
     }
-    var body: some View {
+    private var horizontalRows: some View {
         let type = theme.typography
-        VStack(alignment: .leading, spacing: 0) {
+        return VStack(alignment: .leading, spacing: 0) {
+            Text("ni’hao ▏").font(font(type.fontEN, size: 13))
+                .foregroundStyle(skinColor(p.cursor))
+                .padding(.bottom, p.visual.horizontalPreeditGap ?? 4)
+            HStack(spacing: p.visual.horizontalCandidateGap ?? 4) {
+                ForEach(0..<3) { i in
+                    HStack(spacing: 5) {
+                        Text("\(i + 1)").font(font(type.fontEN, size: type.indexSize))
+                            .foregroundStyle(skinColor(i == 0 ? p.highlightText : p.index))
+                        Text(words[i].0).font(font(type.fontCN, size: type.fontSize))
+                            .foregroundStyle(skinColor(i == 0 ? p.highlightText : p.text))
+                    }.padding(.horizontal, p.visual.horizontalCandidatePadding ?? 8)
+                        .frame(minHeight: 30 * p.visual.rowHeight / 100)
+                        .background(i == 0 ? skinColor(p.highlight) : .clear, in: RoundedRectangle(cornerRadius: 4))
+                }
+            }
+        }.fixedSize(horizontal: true, vertical: false)
+    }
+    private var verticalRows: some View {
+        let type = theme.typography
+        return VStack(alignment: .leading, spacing: 0) {
             Text("ni'hao ▏").font(font(type.fontEN, size: 13))
                 .foregroundStyle(skinColor(p.cursor)).padding(.horizontal, 5).padding(.vertical, 4)
             ForEach(words.indices, id: \.self) { i in
@@ -484,6 +526,9 @@ private struct SkinPreview: View {
             Text("1/4").font(font(type.fontEN, size: 11)).foregroundStyle(skinColor(p.page))
                 .frame(maxWidth: .infinity, alignment: .trailing).padding(.horizontal, 5).padding(.vertical, 3)
         }
+    }
+    var body: some View {
+        Group { if horizontal { horizontalRows } else { verticalRows } }
         .padding(p.visual.padding)
         .background {
             ZStack {
@@ -498,6 +543,6 @@ private struct SkinPreview: View {
         .opacity(p.visual.opacity / 100)
         .shadow(color: .black.opacity(0.12), radius: 8, y: 5)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("九条候选预览")
+        .accessibilityLabel(horizontal ? "横排候选预览" : "九条候选预览")
     }
 }

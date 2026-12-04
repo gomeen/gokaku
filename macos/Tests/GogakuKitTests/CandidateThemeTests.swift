@@ -3,7 +3,6 @@ import XCTest
 
 final class CandidateThemeTests: XCTestCase {
     func testBuiltinsResolveAppearance() {
-        XCTAssertEqual(BuiltinCandidateThemes.all.map(\.id), [.gogaku, .claude, .grok, .witch])
         let gogaku = BuiltinCandidateThemes.theme(.gogaku)
         XCTAssertEqual(gogaku.palette(darkAppearance: false).background.rgb, 0xffffff)
         XCTAssertEqual(gogaku.palette(darkAppearance: true).background.rgb, 0x202823)
@@ -33,6 +32,20 @@ final class CandidateThemeTests: XCTestCase {
             XCTAssertThrowsError(try JSONDecoder().decode(CandidateTheme.self, from: JSONSerialization.data(withJSONObject: object)))
         }
         XCTAssertNil(ThemeColor(rgb: 0x1000000))
+    }
+
+    func testHorizontalSpacingRoundTripAndValidation() throws {
+        let decoder = JSONDecoder()
+        let legacy = try decoder.decode(CandidateThemeVisual.self, from: Data("{}".utf8))
+        XCTAssertNil(legacy.horizontalCandidatePadding)
+        XCTAssertNil(legacy.horizontalCandidateGap)
+        let visual = CandidateThemeVisual(horizontalCandidatePadding: 7, horizontalCandidateGap: 3)
+        XCTAssertEqual(try decoder.decode(CandidateThemeVisual.self, from: JSONEncoder().encode(visual)), visual)
+        for field in ["horizontalCandidatePadding", "horizontalCandidateGap"] {
+            for invalid in ["-1", "21", "\"7\""] {
+                XCTAssertThrowsError(try decoder.decode(CandidateThemeVisual.self, from: Data("{\"\(field)\":\(invalid)}".utf8)))
+            }
+        }
     }
 
     func testCustomThemeRoundTripAndDamageIsolation() throws {
@@ -97,8 +110,8 @@ final class CandidateThemeTests: XCTestCase {
     /// 内置主题来自共享核心的 gc_themes_builtin（theme_contract.cpp），
     /// 这里验证 Mac 解码链路与锚点色，锚点与两端的 theme_contract_test 同步。
     func testBuiltinThemesComeFromSharedContract() throws {
-        XCTAssertEqual(BuiltinCandidateThemes.all.map(\.id), [.gogaku, .claude, .grok, .witch])
-        XCTAssertEqual(BuiltinCandidateThemes.all.map(\.name), ["Gogaku", "Claude", "Grok Bot", "女巫魔药"])
+        XCTAssertEqual(BuiltinCandidateThemes.all.map(\.id), [.gogaku, .claude, .grok, .witch, .herdr])
+        XCTAssertEqual(BuiltinCandidateThemes.all.map(\.name), ["Gogaku", "Claude", "Grok Bot", "女巫魔药", "Herdr"])
         let gogaku = BuiltinCandidateThemes.theme(.gogaku)
         XCTAssertEqual(gogaku.light.highlight.rgb, 0x12996a)
         XCTAssertEqual(gogaku.dark?.highlight.rgb, 0x168d64)

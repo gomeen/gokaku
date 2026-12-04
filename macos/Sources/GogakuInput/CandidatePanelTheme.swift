@@ -13,6 +13,9 @@ struct CandidatePanelTheme {
     struct Metrics {
         // window
         let windowPadding: CGFloat
+        let horizontalCandidatePadding: CGFloat
+        let horizontalCandidateGap: CGFloat
+        let horizontalPreeditGap: CGFloat
         let minimumWidth: CGFloat
         let maximumWidth: CGFloat
         let cornerRadius: CGFloat
@@ -201,6 +204,9 @@ struct CandidatePanelTheme {
             id: id,
             metrics: Metrics(
                 windowPadding: CGFloat(visual.padding),
+                horizontalCandidatePadding: CGFloat(visual.horizontalCandidatePadding ?? 8),
+                horizontalCandidateGap: CGFloat(visual.horizontalCandidateGap ?? 4),
+                horizontalPreeditGap: CGFloat(visual.horizontalPreeditGap ?? 4),
                 minimumWidth: 180,
                 maximumWidth: 440,
                 cornerRadius: CGFloat(visual.radius),

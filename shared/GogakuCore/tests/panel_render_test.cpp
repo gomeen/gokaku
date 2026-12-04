@@ -202,6 +202,46 @@ int main(){
         if(x&&y){expect(std::abs(y->width-2*x->width)<=1&&std::abs(y->height-2*x->height)<=1,"DPI几何同比缩放");
             auto ink=[](GcPanelResult *r){size_t n=0;for(int row=2;row<r->height-2;++row)for(int col=2;col<r->width-2;++col){auto p=r->pixels+(size_t(row)*r->width+col)*4;if(p[0]<80&&p[1]<100&&p[2]<80&&p[3]>200)++n;}return n;};
             auto ix=ink(x.get()),iy=ink(y.get());expect(ix>0&&iy>ix*2,"2x字形本身放大，不只是advance放大");}}
+    {
+        auto h=f, previous=t, compact=t;
+        h["layout"]="horizontal";h["glossRow"]=false;
+        for(auto &c:h["candidates"])c["text"]="Gogaku candidate";
+        for(const char *slot:{"light","dark"}) {
+            previous[slot]["visual"].update(Json{{"padding",5},{"horizontalCandidateGap",1}});
+            compact[slot]["visual"].update(Json{{"padding",4},{"horizontalCandidateGap",0},{"horizontalPreeditGap",2}});
+        }
+        for(int dark:{0,1}) {
+            auto a=call(h,previous,2,dark,false),b=call(h,compact,2,dark,false);
+            auto before=choices(a.get()),after=choices(b.get());
+            expect(before.size()==4&&after.size()==4,"紧凑横排不改变候选数量");
+            if(before.size()==4&&after.size()==4)for(int i=0;i<4;++i) {
+                expect(std::abs(after[i].x-(before[i].x-2*(i+1)))<=1&&after[i].y==before[i].y-6,
+                       "只收紧外边距、候选间距与拼音行下方间距");
+                expect(std::abs(after[i].w-before[i].w)<=1&&after[i].h==before[i].h&&after[i].arg==before[i].arg,
+                       "候选命中框保持尺寸（像素对齐最多差1）与选择索引");
+            }
+            if(a&&b)expect(b->width==a->width-10&&b->height==a->height-8,"面板只扣除三处缩小的间距");
+            for(double scale:{1.0,1.25,2.0}) {
+                auto frame=call(h,compact,scale,dark,false);
+                auto hits=choices(frame.get());
+                for(size_t i=1;i<hits.size();++i)
+                    expect(hits[i].x==hits[i-1].x+hits[i-1].w,"零间距在不同缩放率下连续且不重叠");
+            }
+        }
+    }
+    {
+        auto h=f, narrow=t;h["layout"]="horizontal";
+        for(auto &c:h["candidates"])c["text"]="Gogaku candidate";
+        narrow["light"]["visual"]["horizontalCandidatePadding"]=7;
+        auto a=call(h,t),b=call(h,narrow);
+        auto before=choices(a.get()),after=choices(b.get());
+        expect(a&&b&&a->width-b->width==16&&a->height==b->height,"四个横排候选左右各收1pt，仅减少8pt面板宽度");
+        expect(before.size()==4&&after.size()==4,"横排候选内边距不改变候选数量");
+        if(before.size()==4&&after.size()==4)for(int i=0;i<4;++i)
+            expect(before[i].w-after[i].w==4&&before[i].arg==after[i].arg,"命中框宽度随可见候选缩小，选择索引不变");
+        expect(samePixels(call(f,t).get(),call(f,narrow).get()),"横排候选内边距不影响竖排");
+        narrow["light"]["visual"]["horizontalCandidatePadding"]=-1;call(h,narrow,1,0,true,1);
+    }
     // 极长横排：即便每页9个仍完整保留命中，缩短文本而不偷偷改变分页。
     for(int size=4;size<=9;++size){auto h=f;h["layout"]="horizontal";h["pageSize"]=size;h["page"]=1;h["selected"]=size+size-1;h["candidates"]=Json::array();
         for(int i=0;i<size;++i)h["candidates"].push_back({{"text",std::string(180,'W')},{"gloss","n. long explanation"}});

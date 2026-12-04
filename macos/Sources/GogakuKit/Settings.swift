@@ -201,6 +201,7 @@ public struct CandidateThemeID: RawRepresentable, Codable, Hashable, Sendable {
     public static let claude = Self(rawValue: "claude")!
     public static let grok = Self(rawValue: "grok")!
     public static let witch = Self(rawValue: "witch")!
+    public static let herdr = Self(rawValue: "herdr")!
 }
 /// 普通模式输入方案（共享核心 GcScheme，经 settings_contract 的 gc_scheme_from_id 唯一映射）。
 /// rawValue 即 settings.json 的 inputScheme 字符串；新增方案必须同步共享核心的映射表。
