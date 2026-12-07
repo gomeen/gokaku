@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "repo": "gomeen/gokaku",
+  "releaseId": 471777792,
+  "version": "0.6.1",
+  "buildNumber": 138,
+  "channel": "stable",
+  "sourceSha256": "8d82666531979b0f2cb04291ce8ad6b8204a6a363513ddffc61b737a2b38af0f",
+  "git": {
+    "commit": "32e1492541d13061335f02c169a4b26baa2d299a",
+    "dirty": false
+  },
+  "tag": "v0.6.1",
+  "keyId": "gogaku-prod-2026-11",
+  "hostWaiver": "用户书面确认（2026-12-07：「不需要真机验收，直接发布」）豁免 0.6.1 / b138 的 host 与 host-full：不注入按键、不替换本机输入源；完整 fast 与 release 档须通过。",
+  "assets": {
+    "Gogaku-0.6.1.pkg": {
+      "id": 843707989,
+      "name": "Gogaku-0.6.1.pkg",
+      "bytes": 11702124,
+      "sha256": "96d5ebdac305ef130e9e74e49653b5b35c3f2567aef2e590f57e8cb284b1b2b8"
+    },
+    "Gogaku-0.6.1-windows-x64-setup.exe": {
+      "id": 843708096,
+      "name": "Gogaku-0.6.1-windows-x64-setup.exe",
+      "bytes": 58648381,
+      "sha256": "0475459cda7e9ec9a0ae28c871a10643bdb5a622c0d337d9f92139302bbcc035"
+    },
+    "GogakuLite-0.6.1.pkg": {
+      "id": 843708496,
+      "name": "GogakuLite-0.6.1.pkg",
+      "bytes": 10900474,
+      "sha256": "523b726fc9fbd1f4cbae8d68319ce191ab8db86b15a8d73247bb83c1c85fcbb3"
+    },
+    "GogakuLite-0.6.1-windows-x64-setup.exe": {
+      "id": 843708610,
+      "name": "GogakuLite-0.6.1-windows-x64-setup.exe",
+      "bytes": 56672000,
+      "sha256": "e6e8fb3b72422ddb244f4660b3d045b1e25fba79887c64efc8ca66b7b756d7f0"
+    },
+    "Gogaku-Data-0.6.1.pkg": {
+      "id": 843709076,
+      "name": "Gogaku-Data-0.6.1.pkg",
+      "bytes": 36694653,
+      "sha256": "587d729e04254d97d9e7e5faa8fe8671fb1ce0d1a70f824ddb84a1640cb6a147"
+    },
+    "GogakuLite-Data-0.6.1.pkg": {
+      "id": 843709332,
+      "name": "GogakuLite-Data-0.6.1.pkg",
+      "bytes": 34120443,
+      "sha256": "2b46f4a36954a8d240eb9b9f4d008e56e11e8599d7e0b8974cd17f3f14578615"
+    },
+    "update-manifest.json": {
+      "id": 843709878,
+      "name": "update-manifest.json",
+      "bytes": 1329,
+      "sha256": "2e230f21a02ec5ce292b7330037f1757f9825657f1b8fa4457b04b5ea0dc09a1"
+    },
+    "update-manifest.json.sig": {
+      "id": 843709923,
+      "name": "update-manifest.json.sig",
+      "bytes": 89,
+      "sha256": "76a262cf36fdddccac5336ff656bf110da15d1be701de5a09cc21fd6b7b47cdb"
+    },
+    "update-manifest-v2.json": {
+      "id": 843709962,
+      "name": "update-manifest-v2.json",
+      "bytes": 1583,
+      "sha256": "3f80a55041811914fc7c72c683946d8a0f777eaa51d3c3a31a15dfbff361be71"
+    },
+    "update-manifest-v2.json.sig": {
+      "id": 843710023,
+      "name": "update-manifest-v2.json.sig",
+      "bytes": 89,
+      "sha256": "21cb47d7a86b4169a43b3a0eb79c72131ec541b01ab861ca16328699ccbd7e02"
+    },
+    "update-manifest-lite.json": {
+      "id": 843710087,
+      "name": "update-manifest-lite.json",
+      "bytes": 1337,
+      "sha256": "69fbab300ea66521ca9eff282ba5093af164e6de8e7f6f8b54a1f4a7e9120319"
+    },
+    "update-manifest-lite.json.sig": {
+      "id": 843710121,
+      "name": "update-manifest-lite.json.sig",
+      "bytes": 89,
+      "sha256": "bcc1f0c695ca77c5806d9e1d33d6396d5ce75cd8346403d29b7c67ebff2462d2"
+    },
+    "update-manifest-lite-v2.json": {
+      "id": 843710164,
+      "name": "update-manifest-lite-v2.json",
+      "bytes": 1595,
+      "sha256": "dcb3e4ab80d1e3a1decb4c9d55c074ab4043987ae744a89223e87c08f03e1d61"
+    },
+    "update-manifest-lite-v2.json.sig": {
+      "id": 843710195,
+      "name": "update-manifest-lite-v2.json.sig",
+      "bytes": 89,
+      "sha256": "3509b91b078623423c3806cbba57c2c70ef107abfaa77481b7c024c5b21018d0"
+    },
+    "dataPackage": {
+      "platform": "macos",
+      "id": 843709076,
+      "name": "Gogaku-Data-0.6.1.pkg",
+      "bytes": 36694653,
+      "sha256": "587d729e04254d97d9e7e5faa8fe8671fb1ce0d1a70f824ddb84a1640cb6a147",
+      "dataVersion": "0740d56417e0d6d3"
+    },
+    "liteDataPackage": {
+      "platform": "macos",
+      "id": 843709332,
+      "name": "GogakuLite-Data-0.6.1.pkg",
+      "bytes": 34120443,
+      "sha256": "2b46f4a36954a8d240eb9b9f4d008e56e11e8599d7e0b8974cd17f3f14578615",
+      "dataVersion": "b81cc760128efd74"
+    }
+  }
+}

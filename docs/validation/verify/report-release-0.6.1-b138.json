@@ -1,0 +1,169 @@
+{
+  "policyVersion": 3,
+  "runIdentityStable": true,
+  "profile": "release",
+  "channel": "stable",
+  "quick": false,
+  "sourceSha256": "8d82666531979b0f2cb04291ce8ad6b8204a6a363513ddffc61b737a2b38af0f",
+  "testSha256": "fbfa9939e86ea428c50680b93b8bddba462377521a88196efb33f098b1e210c1",
+  "platformFingerprints": {
+    "macos": {
+      "sourceSha256": "a699369f048b15a2e95b7f8d6bf7da66d2e2c6532541689b4cda3fa0d9619639",
+      "testSha256": "8274cbf6187b28a1f71fc94dea3960abc1691e5cae66200fb49d67e4f5fbffa8"
+    },
+    "windows": {
+      "sourceSha256": "ca70d73a51b41f668bad6908217a2b45161bd85c1882c56a2a0fa5057214dc07",
+      "testSha256": "3b945992e6cd31905b21c7daa9959e722336c97f8c9eeae99379e9cf9d2d8dcf"
+    }
+  },
+  "artifacts": {},
+  "artifactError": null,
+  "startedAt": "2026-12-07T10:47:39+0800",
+  "finishedAt": "2026-12-07T11:08:53+0800",
+  "commit": "32e1492541d13061335f02c169a4b26baa2d299a",
+  "dirty": false,
+  "arch": "x86_64",
+  "version": {
+    "version": "0.6.1",
+    "buildNumber": 138
+  },
+  "checks": [
+    {
+      "name": "version",
+      "required": true,
+      "status": "passed",
+      "detail": "version.json=0.6.1 构建138；拒绝路径 8/8；installed=Gogaku.app 0.6.0 b137;Gogaku Settings.app 0.6.0 b137",
+      "durationMs": 16,
+      "wallMs": 16,
+      "evidence": null
+    },
+    {
+      "name": "resources",
+      "required": true,
+      "status": "passed",
+      "detail": "resources/gloss.tsv 哈希一致；resources/english-words.txt 哈希一致；依赖锁 2 项一致",
+      "durationMs": 112,
+      "wallMs": 112,
+      "evidence": null
+    },
+    {
+      "name": "core-tests",
+      "required": true,
+      "status": "passed",
+      "detail": "ctest 全量通过，无跳过／未运行项",
+      "durationMs": 122106,
+      "wallMs": 122112,
+      "evidence": "/Users/gomeen/code/gomeen/gogaku/.worktrees/release-0.6.1/docs/validation/verify/release-20261207-104739/core-ctest.log"
+    },
+    {
+      "name": "swift-tests",
+      "required": true,
+      "status": "passed",
+      "detail": "355 项全部通过（Release）",
+      "durationMs": 156866,
+      "wallMs": 156875,
+      "evidence": "/Users/gomeen/code/gomeen/gogaku/.worktrees/release-0.6.1/docs/validation/verify/release-20261207-104739/swift-tests.log"
+    },
+    {
+      "name": "translation-data",
+      "required": true,
+      "status": "passed",
+      "detail": "通用翻译数据与资源正负例回归通过（不代表译文质量通过）",
+      "durationMs": 181,
+      "wallMs": 181,
+      "evidence": "/Users/gomeen/code/gomeen/gogaku/.worktrees/release-0.6.1/docs/validation/verify/release-20261207-104739/translation-data.log"
+    },
+    {
+      "name": "verification-contracts",
+      "required": true,
+      "status": "passed",
+      "detail": "验证工具的离线正负例通过",
+      "durationMs": 1952,
+      "wallMs": 1952,
+      "evidence": "/Users/gomeen/code/gomeen/gogaku/.worktrees/release-0.6.1/docs/validation/verify/release-20261207-104739/verification-contracts.log"
+    },
+    {
+      "name": "clean-build",
+      "required": true,
+      "status": "passed",
+      "detail": "0.6.1 构建138 提交 32e1492541d1（两套应用各 58／50 个运行时文件已哈希）",
+      "durationMs": 261699,
+      "wallMs": 261703,
+      "evidence": "/Users/gomeen/code/gomeen/gogaku/.worktrees/release-0.6.1/docs/validation/verify/release-20261207-104739/clean-build.log"
+    },
+    {
+      "name": "bundle-check",
+      "required": true,
+      "status": "passed",
+      "detail": "签名、闭包与包内冒烟通过（含输入法与设置应用）",
+      "durationMs": 5795,
+      "wallMs": 5795,
+      "evidence": "/Users/gomeen/code/gomeen/gogaku/.worktrees/release-0.6.1/docs/validation/verify/release-20261207-104739/bundle-check.log"
+    },
+    {
+      "name": "quality",
+      "required": true,
+      "status": "passed",
+      "detail": "出厂首选 109/120、前十 112/120（≥109／112）",
+      "durationMs": 6979,
+      "wallMs": 6980,
+      "evidence": "/Users/gomeen/code/gomeen/gogaku/.worktrees/release-0.6.1/docs/validation/verify/release-20261207-104739/quality.log"
+    },
+    {
+      "name": "render",
+      "required": true,
+      "status": "passed",
+      "detail": "渲染检查通过（53 项）",
+      "durationMs": 16483,
+      "wallMs": 16483,
+      "evidence": "/Users/gomeen/code/gomeen/gogaku/.worktrees/release-0.6.1/docs/validation/verify/release-20261207-104739/panel-render.log"
+    },
+    {
+      "name": "data-reliability",
+      "required": true,
+      "status": "passed",
+      "detail": "40 轮强杀恢复和扩展词库并发启停通过，损坏恢复与删词不复活通过",
+      "durationMs": 16954,
+      "wallMs": 16954,
+      "evidence": "/Users/gomeen/code/gomeen/gogaku/.worktrees/release-0.6.1/docs/validation/verify/release-20261207-104739/data-reliability.log"
+    },
+    {
+      "name": "delivery-contracts",
+      "required": true,
+      "status": "passed",
+      "detail": "交付流水线身份／报告／发布负例通过；隔离构建路径回归通过；更新清单签名/篡改拒绝通过；Windows 安装器布局/iss 渲染通过；pkg postinstall 语法通过；数据包 postinstall 语法通过；更新源配置 1 个可信公钥（已配置仓库）；产品源码无本地模型引用",
+      "durationMs": 27131,
+      "wallMs": 27132,
+      "evidence": "/Users/gomeen/code/gomeen/gogaku/.worktrees/release-0.6.1/docs/validation/verify/release-20261207-104739/delivery-contracts.log"
+    },
+    {
+      "name": "asan-ubsan",
+      "required": true,
+      "status": "passed",
+      "detail": "100000 随机序列 ASan＋UBSan 无错误（8 片并行）",
+      "durationMs": 654497,
+      "wallMs": 654486,
+      "evidence": "/Users/gomeen/code/gomeen/gogaku/.worktrees/release-0.6.1/docs/validation/verify/release-20261207-104739/asan-ubsan.log"
+    },
+    {
+      "name": "install-preflight",
+      "required": false,
+      "status": "passed",
+      "detail": "双包签名／包内身份／双包版本一致；备份无 .app 暴露",
+      "durationMs": 327,
+      "wallMs": 327,
+      "evidence": null
+    }
+  ],
+  "summary": {
+    "passed": 14,
+    "failed": 0,
+    "skipped": 0,
+    "blocked": 0
+  },
+  "gate": {
+    "passed": true,
+    "notPassed": []
+  },
+  "keptAwake": true
+}

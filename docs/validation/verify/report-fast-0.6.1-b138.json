@@ -1,0 +1,117 @@
+{
+  "policyVersion": 3,
+  "runIdentityStable": true,
+  "profile": "fast",
+  "channel": "stable",
+  "quick": false,
+  "sourceSha256": "8d82666531979b0f2cb04291ce8ad6b8204a6a363513ddffc61b737a2b38af0f",
+  "testSha256": "fbfa9939e86ea428c50680b93b8bddba462377521a88196efb33f098b1e210c1",
+  "platformFingerprints": {
+    "macos": {
+      "sourceSha256": "a699369f048b15a2e95b7f8d6bf7da66d2e2c6532541689b4cda3fa0d9619639",
+      "testSha256": "8274cbf6187b28a1f71fc94dea3960abc1691e5cae66200fb49d67e4f5fbffa8"
+    },
+    "windows": {
+      "sourceSha256": "ca70d73a51b41f668bad6908217a2b45161bd85c1882c56a2a0fa5057214dc07",
+      "testSha256": "3b945992e6cd31905b21c7daa9959e722336c97f8c9eeae99379e9cf9d2d8dcf"
+    }
+  },
+  "artifacts": {
+    "macos": {
+      "name": "Gogaku-0.6.1.pkg",
+      "sha256": "96d5ebdac305ef130e9e74e49653b5b35c3f2567aef2e590f57e8cb284b1b2b8",
+      "bytes": 11702124
+    },
+    "windows": {
+      "name": "Gogaku-0.6.1-windows-x64-setup.exe",
+      "sha256": "0475459cda7e9ec9a0ae28c871a10643bdb5a622c0d337d9f92139302bbcc035",
+      "bytes": 58648381
+    }
+  },
+  "artifactError": null,
+  "startedAt": "2026-12-07T11:29:15+0800",
+  "finishedAt": "2026-12-07T11:31:54+0800",
+  "commit": "32e1492541d13061335f02c169a4b26baa2d299a",
+  "dirty": false,
+  "arch": "x86_64",
+  "version": {
+    "version": "0.6.1",
+    "buildNumber": 138
+  },
+  "checks": [
+    {
+      "name": "version",
+      "required": true,
+      "status": "passed",
+      "detail": "version.json=0.6.1 构建138；拒绝路径 8/8；installed=Gogaku.app 0.6.0 b137;Gogaku Settings.app 0.6.0 b137",
+      "durationMs": 10,
+      "wallMs": 10,
+      "evidence": null
+    },
+    {
+      "name": "resources",
+      "required": true,
+      "status": "passed",
+      "detail": "resources/gloss.tsv 哈希一致；resources/english-words.txt 哈希一致；依赖锁 2 项一致",
+      "durationMs": 136,
+      "wallMs": 136,
+      "evidence": null
+    },
+    {
+      "name": "core-tests",
+      "required": true,
+      "status": "passed",
+      "detail": "ctest 全量通过，无跳过／未运行项",
+      "durationMs": 98357,
+      "wallMs": 98359,
+      "evidence": "/Users/gomeen/code/gomeen/gogaku/.worktrees/release-0.6.1/docs/validation/verify/fast-20261207-112915/core-ctest.log"
+    },
+    {
+      "name": "swift-tests",
+      "required": true,
+      "status": "passed",
+      "detail": "355 项全部通过（Release）",
+      "durationMs": 36447,
+      "wallMs": 36447,
+      "evidence": "/Users/gomeen/code/gomeen/gogaku/.worktrees/release-0.6.1/docs/validation/verify/fast-20261207-112915/swift-tests.log"
+    },
+    {
+      "name": "translation-data",
+      "required": true,
+      "status": "passed",
+      "detail": "通用翻译数据与资源正负例回归通过（不代表译文质量通过）",
+      "durationMs": 174,
+      "wallMs": 174,
+      "evidence": "/Users/gomeen/code/gomeen/gogaku/.worktrees/release-0.6.1/docs/validation/verify/fast-20261207-112915/translation-data.log"
+    },
+    {
+      "name": "verification-contracts",
+      "required": true,
+      "status": "passed",
+      "detail": "验证工具的离线正负例通过",
+      "durationMs": 1655,
+      "wallMs": 1655,
+      "evidence": "/Users/gomeen/code/gomeen/gogaku/.worktrees/release-0.6.1/docs/validation/verify/fast-20261207-112915/verification-contracts.log"
+    },
+    {
+      "name": "delivery-contracts",
+      "required": true,
+      "status": "passed",
+      "detail": "交付流水线身份／报告／发布负例通过；隔离构建路径回归通过；更新清单签名/篡改拒绝通过；Windows 安装器布局/iss 渲染通过；pkg postinstall 语法通过；数据包 postinstall 语法通过；更新源配置 1 个可信公钥（已配置仓库）；产品源码无本地模型引用",
+      "durationMs": 19389,
+      "wallMs": 19390,
+      "evidence": "/Users/gomeen/code/gomeen/gogaku/.worktrees/release-0.6.1/docs/validation/verify/fast-20261207-112915/delivery-contracts.log"
+    }
+  ],
+  "summary": {
+    "passed": 7,
+    "failed": 0,
+    "skipped": 0,
+    "blocked": 0
+  },
+  "gate": {
+    "passed": true,
+    "notPassed": []
+  },
+  "keptAwake": true
+}

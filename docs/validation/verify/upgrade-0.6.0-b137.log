@@ -1,0 +1,21 @@
+Compiled unchanged 576532f5 Mac updater for Gogaku
+Compiled unchanged eaca528b Mac updater for Gogaku
+Gogaku seed 0.5.4 b136 seed-partial from the released PKG
+Gogaku 0.5.4 → 0.6.0: verified, installed both packages with no data warning
+Gogaku fresh 0.6.0 process: both app builds and data receipts match; settings preserved; 已是最新（0.6.0）
+Installed data SHA-256 matches the package receipt in both bundles
+Gogaku seed 0.5.4 b136 seed-healthy from the released PKG
+Gogaku 0.5.4 → 0.6.0: verified, installed both packages with no data warning
+Gogaku fresh 0.6.0 process: both app builds and data receipts match; settings preserved; 已是最新（0.6.0）
+Installed data SHA-256 matches the package receipt in both bundles
+Compiled unchanged 576532f5 Mac updater for GogakuLite
+Compiled unchanged eaca528b Mac updater for GogakuLite
+GogakuLite seed 0.5.4 b136 seed-partial from the released PKG
+GogakuLite 0.5.4 → 0.6.0: verified, installed both packages with no data warning
+GogakuLite fresh 0.6.0 process: both app builds and data receipts match; settings preserved; 已是最新（0.6.0）
+Installed data SHA-256 matches the package receipt in both bundles
+GogakuLite seed 0.5.4 b136 seed-healthy from the released PKG
+GogakuLite 0.5.4 → 0.6.0: verified, installed both packages with no data warning
+GogakuLite fresh 0.6.0 process: both app builds and data receipts match; settings preserved; 已是最新（0.6.0）
+Installed data SHA-256 matches the package receipt in both bundles
+0.5.4 → 0.6.0: 4/4 isolated upgrades passed with the previous updater.

@@ -67,7 +67,7 @@ python3 scripts/manage-install.py install    # 当前用户安装（可选 unins
 - 若当前输入源正选着 Gogaku 或旧进程仍在运行，只提示切换输入源／注销，不强杀宿主。
 - 工程坑：productbuild 手写 distribution 的 `choices-root` 结构会静默产出无组件的 2KB 空壳——必须 `--synthesize` 生成基线再补丁；脚本内置体积断言（<10MB 拒绝放行）。
 
-**当前状态**。0.5.4 stable 已发布完整版和 Lite。两种形态均用 0.5.3 发布源码的更新器，在临时目录验证 0.5.4 主包和数据包安装。0.5.2 的实包回滚证据和 b112 的 `installer -pkg … -target CurrentUserHomeDirectory` 真实事务仍分别归属对应版本。0.5.4 获用户书面 host 豁免，真实设置窗口及输入源交接仍待验收。详见[发布记录](validation/release-0.5.4.json)。
+**当前状态**。0.6.1 stable 已发布完整版和 Lite（含 0.6.0 的皮肤功能）；0.6.0 更新器在临时目录通过 0.6.1 主包升级重放，并从公开发布发现新版本，真实输入源中的切应用提示仍待验收。此前 0.5.4 stable 已发布完整版和 Lite。两种形态均用 0.5.3 发布源码的更新器，在临时目录验证 0.5.4 主包和数据包安装。0.5.2 的实包回滚证据和 b112 的 `installer -pkg … -target CurrentUserHomeDirectory` 真实事务仍分别归属对应版本。0.5.4 获用户书面 host 豁免，真实设置窗口及输入源交接仍待验收。详见[发布记录](validation/release-0.5.4.json)。
 
 ### 2.3 签名与公证（正式分发）
 
@@ -181,7 +181,7 @@ Windows b94–b99 的安装、限定文本宿主、设置和图标有 VM 记录�
 
 - `windows-core.yml`：远端 `gomeen/gokaku` 已于 11-08 首跑，因 action 名写错（`msys2/setup-action`）在准备阶段失败；已改为 `msys2/setup-msys2@v2`，修正后尚未重跑。后续可能还要修：MSYS2 工具链差异、libc++ 兼容开关、路径形态、tar zstd。
 - Mac 侧 CI：无。候选 `mac-core.yml` 可后置。
-- 🚧 Windows 0.5.4 已构包并发布。真实宿主、故障恢复／卸载仍待验收。见[功能对照](feature-parity.md)。
+- 🚧 Windows 0.6.1 已构包并发布（离线更新选包与面板渲染自检在 Wine 下通过）。真实宿主、故障恢复／卸载仍待验收。见[功能对照](feature-parity.md)。
 - 🚧 Mac 双构建 pkg 升级／恢复复验（单次真实安装已有证据）。
 - 🚧 GitHub Releases 发布侧链路已通过；macOS 旧版更新代码已通过隔离升级，真实设置窗口、输入源交接和 Windows 在线更新仍待验收。
 - ⬜ 朋友真机完整试用（走 dev 通道）。
