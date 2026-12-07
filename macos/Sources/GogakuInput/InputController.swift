@@ -759,7 +759,15 @@ final class GogakuInputController: IMKInputController {
             self.hub.existingLearningSession?.configure(focus: generation, mode: selectedMode, direction: selectedDirection)
             // 焦点同步：核心按应用恢复默认英文状态并取消旧组合。
             if let normal = self.hub.engine(self.settings) {
-                self.hub.synchronizeNormalFocus(normal, app: app, field: field, timeMs: Self.nowMs())
+                let synced = self.hub.synchronizeNormalFocus(normal, app: app, field: field, timeMs: Self.nowMs())
+                // 应用变化：核心快照带「中／英」，回主线程显示（仅普通模式）。
+                // 经引擎队列再回主线程，晚到的 suspend()→toast.hide() 不会吃掉它。
+                if selectedMode == .normal, let toast = synced?.toast, toast != 0 {
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, self.active else { return }
+                        self.toast.show(toast == 1 ? "中" : "英", anchor: self.toastAnchor(), hidesOnKey: true)
+                    }
+                }
             }
         }
     }
@@ -936,6 +944,9 @@ final class GogakuInputController: IMKInputController {
         }
         // keyUp 不是新输入：一律透传（单字符原文提交竞态的历史修复）。
         if event.type == .keyUp { return false }
+        // 状态提示（中／英）在按键按下时隐藏；修饰键释放不算按键——⌘Tab 在
+        // 松开 ⌘ 时激活新应用，随后到达的松开事件不能吃掉刚显示的切应用提示。
+        if event.type == .keyDown { toast.hideOnKey() }
         if event.type == .flagsChanged {
             // 只用左右 Shift 的事件识别边沿。其他修饰键变化取消单击资格。
             guard event.keyCode == 56 || event.keyCode == 60 else {
@@ -1106,7 +1117,7 @@ final class GogakuInputController: IMKInputController {
             return
         }
         if snap.beep { NSSound.beep() }
-        if snap.toast != 0 { toast.show(snap.toast == 1 ? "中" : "英", anchor: toastAnchor()) }
+        if snap.toast != 0 { toast.show(snap.toast == 1 ? "中" : "英", anchor: toastAnchor(), hidesOnKey: true) }
         // 无组合的瞬态说明（如删词结果）用提示浮层；组合中状态走面板状态行。
         if !snap.composing && !snap.status.isEmpty { toast.show(snap.status, anchor: toastAnchor()) }
         if snap.candidates.contains(where: { $0.kind == GC_CAND_LEARNED }) {
@@ -1957,12 +1968,16 @@ final class GogakuInputController: IMKInputController {
 }
 
 /// 「中／英」等模式切换提示浮层：深色圆角背景（音量 HUD 风格，深浅外观均
-/// 可读），2 秒自动隐藏；位置跟随输入插入点（优先锚点上方，复用
-/// PanelPlacement 几何），无有效锚点时不显示。
+/// 可读），1 秒自动隐藏，状态提示（中／英）另在任一按键时立即隐藏；位置跟随
+/// 输入插入点（优先锚点上方，复用 PanelPlacement 几何），无可信插入点时锚到
+/// 鼠标位置。
 final class ToastWindow: NSPanel {
     private let box = NSView()
     private let label = NSTextField(labelWithString: "")
     private var hideWork: DispatchWorkItem?
+    /// 当前显示的是否为状态提示（「中／英」）：按键即隐藏。模式切换、译文
+    /// 失败等说明只按定时消失（2026-11 裁决）。
+    private var hidesOnKey = false
 
     init() {
         super.init(contentRect: NSRect(x: 0, y: 0, width: 32, height: 24),
@@ -1994,7 +2009,7 @@ final class ToastWindow: NSPanel {
         contentView = box
     }
 
-    func show(_ text: String, anchor: NSRect? = nil) {
+    func show(_ text: String, anchor: NSRect? = nil, hidesOnKey: Bool = false) {
         hideWork?.cancel()
         // 按文本自适应尺寸（固定 44×36 会截断「中→英」等提示）。
         let textSize = text.size(withAttributes: [.font: label.font!])
@@ -2009,14 +2024,19 @@ final class ToastWindow: NSPanel {
         setContentSize(size)
         setFrameOrigin(origin)
         orderFrontRegardless()
+        self.hidesOnKey = hidesOnKey
         let work = DispatchWorkItem { [weak self] in self?.hide() }
         hideWork = work
-        // 2026-11 用户反馈：时长 2s → 1s。
+        // 2026-11 用户反馈：时长 2s → 1s；切应用提示与之同一规则。
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0, execute: work)
     }
 
     func hide() {
         hideWork?.cancel()
+        hidesOnKey = false
         orderOut(nil)
     }
+
+    /// 按键到达时收起状态提示；非状态提示不受影响。
+    func hideOnKey() { if hidesOnKey { hide() } }
 }

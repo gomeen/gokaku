@@ -46,7 +46,7 @@ void CandidateWindow::showView(const gw::Json &view,const RECT &caret) {
         (m_view.contains("candidates") && m_view["candidates"].is_array() && !m_view["candidates"].empty());
     if (!visible) { hide(); return; }
     redraw();
-    if (!m_view.value("composing",false) && !m_view.value("draftAvailable",false) && !m_view.value("toast",std::string()).empty()) SetTimer(m_hwnd,1,800,nullptr);
+    if (!m_view.value("composing",false) && !m_view.value("draftAvailable",false) && !m_view.value("toast",std::string()).empty()) SetTimer(m_hwnd,1,1000,nullptr);  // 与 macOS 提示同一时长
 }
 void CandidateWindow::showCandidates(const GcSnapshot &snapshot,const RECT &caret) {
     gw::Json candidates=gw::Json::array();

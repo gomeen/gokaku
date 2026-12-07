@@ -218,6 +218,31 @@ final class NormalEngineTests: XCTestCase {
         XCTAssertTrue(esc.consumed == false)
     }
 
+    /// 切应用提示（2026-11 裁决）：焦点同步快照在应用变化时带「中／英」；同应用
+    /// 换字段、失焦后重新聚焦不提示。与核心 tests/normal_session_test.cpp 的
+    /// test_app_switch_toast 同一组输入与期望。
+    func testAppSwitchToast() throws {
+        let engine = engine()
+        engine.setAppDefaults(["com.raycast.macos"])
+        let first = try XCTUnwrap(engine.handle(.focusSync, app: "com.tencent.xinWeChat", field: "f1", timeMs: 0))
+        XCTAssertEqual(first.english, 0)
+        XCTAssertEqual(first.toast, 1)   // 普通应用＝中
+        XCTAssertEqual(engine.handle(.focusSync, app: "com.tencent.xinWeChat", field: "f2", timeMs: 0)?.toast, 0)
+        XCTAssertEqual(engine.handle(.shiftClick(side: 0), app: "com.tencent.xinWeChat", field: "f2", timeMs: 0)?.english, 1)
+        let blur = try XCTUnwrap(engine.handle(.focusSync, app: "", field: "", timeMs: 0))
+        XCTAssertEqual(blur.english, 1)   // 失焦同步不改状态
+        XCTAssertEqual(blur.toast, 0)
+        let refocus = try XCTUnwrap(engine.handle(.focusSync, app: "com.tencent.xinWeChat", field: "f3", timeMs: 0))
+        XCTAssertEqual(refocus.english, 1)   // 临时英文跨失焦保留
+        XCTAssertEqual(refocus.toast, 0)
+        let raycast = try XCTUnwrap(engine.handle(.focusSync, app: "com.raycast.macos", field: "f1", timeMs: 0))
+        XCTAssertEqual(raycast.english, 2)
+        XCTAssertEqual(raycast.toast, 2)
+        let back = try XCTUnwrap(engine.handle(.focusSync, app: "com.tencent.xinWeChat", field: "f1", timeMs: 0))
+        XCTAssertEqual(back.english, 0)   // 临时英文不跨应用
+        XCTAssertEqual(back.toast, 1)
+    }
+
     func testRestoreChineseDraftInDefaultAndTemporaryEnglish() throws {
         let engine = engine()
         let app = "default.english.app"

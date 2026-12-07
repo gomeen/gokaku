@@ -138,7 +138,7 @@ typedef enum GcEventKind {
     GC_EV_CTRL_N,
     GC_EV_CTRL_P,
     GC_EV_SHIFT_CLICK,    /* 单击 Shift（按住期间无其他键且 <600ms 由平台判定）；arg：0 左 1 右 */
-    GC_EV_FOCUS_SYNC,     /* 焦点／应用同步：app、field 为当前值 */
+    GC_EV_FOCUS_SYNC,     /* 焦点／应用同步：app、field 为当前值；app 非空且不同于上一个有客户端的应用时快照带 toast */
     GC_EV_COMMIT_CONFIRMED /* 平台确认上屏成功后才调频学习（版本 4；
                                只学普通模式实际写入宿主的中文） */
 } GcEventKind;
@@ -180,7 +180,7 @@ typedef struct GcSnapshot {
     int32_t consumed;      /* 1 = 核心已处理；0 = 平台应交给宿主 */
     int32_t composing;     /* 组合进行中（含已暂存分段） */
     int32_t english;       /* 0 中文，1 手动临时英文，2 按应用默认英文 */
-    int32_t toast;         /* 0 无；1 「中」提示；2 「英」提示（Shift 单击 0.8 秒） */
+    int32_t toast;         /* 0 无；1 「中」提示；2 「英」提示（Shift 单击、Esc 回默认、切应用；平台显示 1 秒） */
     int32_t beep;          /* 1 = 平台应提示无效操作 */
     char *status;          /* 瞬态说明（删词结果等）；空串 = 无 */
     GcCandidate *candidates;

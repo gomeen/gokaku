@@ -618,6 +618,40 @@ void test_per_app_english(const Env &env) {
     gc_normal_session_destroy(s);
 }
 
+// 切应用提示（2026-11 裁决）：切到另一个有文本焦点的应用时显示当前「中／英」，
+// 每次都显示、不做按应用记忆；同一应用换字段与失焦后重新聚焦不提示。
+void test_app_switch_toast(const Env &env) {
+    auto *s = make_session(env);
+    gc_normal_set_app_defaults(s, std::vector<const char *>{"com.raycast"}.data(), 1);
+    { // 首次聚焦：上一个应用为空，算应用变化，提示当前状态（普通应用＝中）。
+        DelSnap first{send(s, GC_EV_FOCUS_SYNC, "", 0, 0, "com.tencent.xinWeChat", "f1")};
+        check(first.p != nullptr && first.p->english == 0 && first.p->toast == 1, "首次聚焦提示「中」");
+    }
+    { // 同一应用换字段：不提示。
+        DelSnap field{send(s, GC_EV_FOCUS_SYNC, "", 0, 0, "com.tencent.xinWeChat", "f2")};
+        check(field.p != nullptr && field.p->toast == 0, "同应用换字段不提示");
+    }
+    { // 失焦同步（app 为空）不算应用变化：临时英文保留，重新聚焦同一应用也不提示。
+        DelSnap shift{send(s, GC_EV_SHIFT_CLICK, "", 0, 0, "com.tencent.xinWeChat", "f2")};
+        check(shift.p != nullptr && shift.p->english == 1, "无组合 Shift 进临时英文");
+        DelSnap blur{send(s, GC_EV_FOCUS_SYNC, "", 0, 0, "", "")};
+        check(blur.p != nullptr && blur.p->english == 1 && blur.p->toast == 0, "失焦同步不改状态不提示");
+        DelSnap refocus{send(s, GC_EV_FOCUS_SYNC, "", 0, 0, "com.tencent.xinWeChat", "f3")};
+        check(refocus.p != nullptr && refocus.p->english == 1 && refocus.p->toast == 0,
+              "同应用重新聚焦保留临时英文且不提示");
+    }
+    { // 切到默认英文应用：按应用默认重算并提示「英」。
+        DelSnap raycast{send(s, GC_EV_FOCUS_SYNC, "", 0, 0, "com.raycast", "f1")};
+        check(raycast.p != nullptr && raycast.p->english == 2 && raycast.p->toast == 2, "切到默认英文应用提示「英」");
+    }
+    { // 切回普通应用：临时英文不跨应用，如实提示「中」。
+        DelSnap back{send(s, GC_EV_FOCUS_SYNC, "", 0, 0, "com.tencent.xinWeChat", "f1")};
+        check(back.p != nullptr && back.p->english == 0 && back.p->toast == 1,
+              "切回普通应用提示「中」（临时英文不跨应用）");
+    }
+    gc_normal_session_destroy(s);
+}
+
 void test_english_candidates(const Env &env) {
     { // compa：中文无法完整覆盖 → 英文排第一，前缀补全最多 3
         auto *s = make_session(env);
@@ -1638,6 +1672,7 @@ int main() {
         {"paging_vertical_page_size", test_paging_vertical_page_size},
         {"shift", test_shift},
         {"per_app_english", test_per_app_english},
+        {"app_switch_toast", test_app_switch_toast},
         {"english_candidates", test_english_candidates},
         {"uppercase", test_uppercase},
         {"segments", test_segments_and_backspace},

@@ -1285,9 +1285,12 @@ extern "C" int gc_normal_handle(GcNormalSession *s, const GcKeyEvent *event, GcS
 
         switch (event->kind) {
         case GC_EV_FOCUS_SYNC: {
-            const bool appChanged = app != s->currentApp;
+            // 应用变化＝新客户端的应用非空且不同于上一个有客户端的应用。失焦
+            // 同步（app 为空）不算应用变化：临时英文在同一应用内跨字段、跨失焦
+            // 保留，重新聚焦同一应用也不重复提示（2026-11 裁决）。
+            const bool appChanged = !app.empty() && app != s->currentApp;
             const bool fieldChanged = field != s->currentField;
-            s->currentApp = app;
+            if (!app.empty()) s->currentApp = app;
             s->currentField = field;
             if (appChanged || fieldChanged) {
                 if (composing) {
@@ -1303,7 +1306,10 @@ extern "C" int gc_normal_handle(GcNormalSession *s, const GcKeyEvent *event, GcS
                 invalidate_merge(*s);
             }
             if (appChanged) s->engMode = base_default(*s, app);
-            *out = build_snapshot(*s, "", "", 0, false, false, nullptr);
+            // 切应用即提示当前状态：每次都显示，如实反映应用默认（不做按应用
+            // 记忆；临时英文不跨应用）。
+            toast = appChanged ? (s->engMode == EngMode::Off ? 1 : 2) : 0;
+            *out = build_snapshot(*s, "", "", toast, false, false, nullptr);
             return 0;
         }
         case GC_EV_SHIFT_CLICK: {

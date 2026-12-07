@@ -2,6 +2,11 @@
 
 人类可读的版本变更说明。版本规则见 [docs/versioning.md](docs/versioning.md)；验收状态以 [docs/validation/native-development.md](docs/validation/native-development.md) 为准，本文不重复验收结论。
 
+### 0.6.1
+
+- 切换到另一个有文本焦点的应用时，在光标旁显示当前「中／英」状态提示。每次切应用都显示，不做按应用记忆；同一应用内换字段不提示。仅普通模式。
+- 「中／英」提示统一为 1 秒，并在按键按下时立即隐藏（模式切换、译文失败等其他提示不受影响）。Windows 的临时英文改为与 macOS 一致：同一应用内失焦或换字段后保留，切应用才按应用默认重算。真实输入源外观待验收。
+
 ### 0.6.0
 
 - 新增内置候选窗主题 **Herdr**。沿用 Gogaku 浅深配色，搭配苹方与 JetBrains Mono、90% 行高。可在设置的「皮肤」页应用，默认外观不变。

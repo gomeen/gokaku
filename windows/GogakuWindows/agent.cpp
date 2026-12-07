@@ -366,9 +366,13 @@ struct Session {
         view=core.normalEvent(GC_EV_FOCUS_SYNC,{},app,field);
 #else
         view=core.normalEvent(GC_EV_FOCUS_SYNC,{},app,field);
+        const int appToast=view.value("toast",0);
         resetLearning();
         if(!learningMode) view=core.normalEvent(GC_EV_FOCUS_SYNC,{},app,field);
         else view["composing"]=false;
+        // 应用变化的「中／英」提示只由第一次同步产出：同目标重同步不再触发；
+        // 学习模式不显示普通模式的状态。
+        view["toast"]=(!learningMode&&appToast)?appToast:0;
 #endif
     }
     Json event(const Json &r) {
